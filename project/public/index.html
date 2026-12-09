@@ -29,42 +29,36 @@
 			<div class="info-toggle" title="Edit parameters (P)">Edit parameters <kbd class="toggle-key">P</kbd></div>
 			<button type="button" class="generate-toggle" id="param-generate" title="Generate new piece (N)">Generate new piece <kbd class="toggle-key">N</kbd></button>
 		</div>
-		<div class="container" aria-label="Controls panel">
-			<div class="title-wrapper">
-				<h1 class="title">Controls</h1>
-				<h6 class="spec">Apply updates without changing seed/hash</h6>
-				<p class="status">
-					Activity status:
-					<span class="spin-container">
-						<span class="spin">.</span>
-					</span>
-				</p>
+		<!-- Controls panel (key P): built with the shader panel's classes, like every vj-rig panel.
+		     paramsPanel.js only needs .container, .controls-form, .spin-container, .kb-params and the ids. -->
+		<div class="container shader-effects-panel params-panel" aria-label="Controls panel">
+			<div class="shader-effects-panel__header">
+				<span class="shader-effects-panel__title">Controls</span>
+				<span class="shader-effects-panel__hint">P · Esc closes</span>
 			</div>
 
-			<div class="info-wrapper">
-				<hr />
-				<p class="info-container"><span class="info">Hash : </span><span class="kb-params hash"></span></p>
-				<hr />
-
-				<p class="info-container"><span class="info">Render status : </span><span class="kb-params dashboard"></span></p>
-				<hr />
-			</div>
-
-			<div class="controls-form"></div>
-
-			<div class="save-wrapper">
-				<button class="button btn-apply" id="param-apply">
-					<span>Apply</span>
-				</button>
-				<button class="button btn-download" id="param-download" style="margin-top: 10px">
-					<span>Download</span>
-				</button>
-				<div class="params-io-row">
-					<button type="button" class="params-io" id="param-export-json" title="Export settings as JSON">↓ json</button>
-					<button type="button" class="params-io" id="param-import-json" title="Import settings from JSON">↑ json</button>
-					<input type="file" accept="application/json,.json" id="param-import-file" hidden />
+			<section class="shader-effects-panel__output">
+				<div class="shader-effects-panel__output-title">Apply keeps the seed / hash</div>
+				<div class="shader-effects-panel__output-row">
+					<span class="shader-effects-panel__output-label">hash</span>
+					<span class="kb-params hash params-panel__value"></span>
 				</div>
-				<label class="persist-clear" title="Clear saved controls from localStorage and restore defaults">
+				<div class="shader-effects-panel__output-row">
+					<span class="shader-effects-panel__output-label">render</span>
+					<span class="spin-container"><span class="spin">.</span></span>
+					<span class="kb-params dashboard params-panel__value"></span>
+				</div>
+			</section>
+
+			<div class="controls-form shader-effects-panel__list"></div>
+
+			<div class="shader-effects-panel__footer">
+				<button type="button" class="shader-effects-panel__io params-panel__apply" id="param-apply" title="Re-render with these settings">Apply</button>
+				<button type="button" class="shader-effects-panel__io" id="param-download" title="Download the image">↓ png</button>
+				<button type="button" class="shader-effects-panel__io" id="param-export-json" title="Export settings as JSON">↓ json</button>
+				<button type="button" class="shader-effects-panel__io" id="param-import-json" title="Import settings from JSON">↑ json</button>
+				<input type="file" accept="application/json,.json" id="param-import-file" hidden />
+				<label class="shader-effects-panel__clear" title="Clear saved controls from localStorage and restore defaults">
 					<input type="checkbox" id="param-clear-storage" />
 					<span>Clear saved</span>
 				</label>

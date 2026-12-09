@@ -141,447 +141,6 @@ canvas.p5Canvas {
 	}
 }
 
-/* Shader effects panel — drawers to toggle / edit ShaderEffects live (key E). */
-.shader-effects-panel {
-	position: fixed;
-	top: 12px;
-	right: 12px;
-	z-index: 9995;
-	width: min(320px, calc(100vw - 24px));
-	max-height: calc(95vh - 60px);
-	display: flex;
-	flex-direction: column;
-	padding: 10px 10px 12px;
-	box-sizing: border-box;
-	background: rgba(8, 10, 14, 0.9);
-	border: 1px solid rgba(255, 255, 255, 0.12);
-	border-radius: 6px;
-	color: #eee;
-	font:
-		11px/1.35 "Courier New",
-		ui-monospace,
-		monospace;
-	pointer-events: auto;
-	backdrop-filter: blur(6px);
-	overflow: hidden;
-}
-
-.shader-effects-panel.is-hidden {
-	display: none;
-}
-
-.shader-effects-panel__header {
-	display: flex;
-	justify-content: space-between;
-	align-items: baseline;
-	margin-bottom: 8px;
-	padding-bottom: 6px;
-	border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-	flex-shrink: 0;
-}
-
-.shader-effects-panel__title {
-	font-size: 12px;
-	font-weight: bold;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
-}
-
-.shader-effects-panel__hint {
-	opacity: 0.45;
-	font-size: 10px;
-}
-
-.shader-effects-panel__output {
-	display: flex;
-	flex-direction: column;
-	gap: 6px;
-	margin-bottom: 8px;
-	padding-bottom: 8px;
-	border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-	flex-shrink: 0;
-}
-
-.shader-effects-panel__output-title {
-	font-size: 10px;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
-	opacity: 0.55;
-}
-
-.shader-effects-panel__output-row {
-	display: flex;
-	align-items: center;
-	gap: 4px;
-}
-
-.shader-effects-panel__output-label {
-	min-width: 36px;
-	opacity: 0.65;
-}
-
-.shader-effects-panel__output-sep {
-	opacity: 0.4;
-	flex-shrink: 0;
-}
-
-.shader-effects-panel__output .shader-effects-panel__number {
-	width: 56px;
-	flex: 1;
-}
-
-.shader-effects-panel__preset {
-	max-width: 72px;
-	padding: 2px 3px;
-	border: 1px solid rgba(255, 255, 255, 0.18);
-	border-radius: 3px;
-	background: rgba(0, 0, 0, 0.35);
-	color: #eee;
-	font:
-		10px/1.2 "Courier New",
-		ui-monospace,
-		monospace;
-	cursor: pointer;
-}
-
-.shader-effects-panel__apply {
-	width: 26px;
-	height: 22px;
-	padding: 0;
-	border: 1px solid rgba(255, 255, 255, 0.22);
-	border-radius: 3px;
-	background: rgba(110, 200, 255, 0.15);
-	color: #cfefff;
-	font:
-		12px/1 "Courier New",
-		monospace;
-	cursor: pointer;
-	flex-shrink: 0;
-}
-
-.shader-effects-panel__apply:hover {
-	background: rgba(110, 200, 255, 0.3);
-}
-
-.shader-effects-panel__output .shader-effects-panel__number:disabled,
-.shader-effects-panel__preset:disabled {
-	opacity: 0.35;
-	cursor: default;
-}
-
-.shader-effects-panel__handle {
-	cursor: grab;
-	opacity: 0.55;
-	font-size: 12px;
-	line-height: 1;
-	padding: 0 2px;
-	user-select: none;
-	flex-shrink: 0;
-}
-
-.shader-effects-panel__handle:hover {
-	opacity: 0.95;
-}
-
-.shader-effects-panel__handle:active,
-.shader-effects-panel__drawer.is-dragging .shader-effects-panel__handle {
-	cursor: grabbing;
-}
-
-.shader-effects-panel__drawer.is-dragging {
-	opacity: 0.45;
-}
-
-.shader-effects-panel__drawer.is-drop-before {
-	box-shadow: inset 0 2px 0 #6ec8ff;
-}
-
-.shader-effects-panel__drawer.is-drop-after {
-	box-shadow: inset 0 -2px 0 #6ec8ff;
-}
-
-.shader-effects-panel__list {
-	overflow: auto;
-	flex: 1;
-	min-height: 0;
-	display: flex;
-	flex-direction: column;
-	gap: 4px;
-	padding-right: 2px;
-}
-
-.shader-effects-panel__drawer {
-	border: 1px solid rgba(255, 255, 255, 0.08);
-	border-radius: 4px;
-	background: rgba(255, 255, 255, 0.03);
-}
-
-.shader-effects-panel__drawer.is-enabled {
-	border-color: rgba(93, 255, 122, 0.35);
-}
-
-.shader-effects-panel__summary {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	padding: 7px 8px;
-	cursor: pointer;
-	list-style: none;
-	user-select: none;
-}
-
-.shader-effects-panel__summary::-webkit-details-marker {
-	display: none;
-}
-
-.shader-effects-panel__summary::after {
-	content: "▸";
-	opacity: 0.45;
-	font-size: 10px;
-	transition: transform 0.15s ease;
-	flex-shrink: 0;
-}
-
-.shader-effects-panel__drawer[open] > .shader-effects-panel__summary::after {
-	transform: rotate(90deg);
-}
-
-.shader-effects-panel__enable {
-	width: 14px;
-	height: 14px;
-	accent-color: #5dff7a;
-	cursor: pointer;
-	flex-shrink: 0;
-}
-
-.shader-effects-panel__name {
-	font-weight: bold;
-	letter-spacing: 0.02em;
-}
-
-.shader-effects-panel__clone {
-	margin-left: auto;
-	margin-right: 0;
-	width: 22px;
-	height: 22px;
-	padding: 0;
-	border: 1px solid rgba(255, 255, 255, 0.2);
-	border-radius: 4px;
-	background: rgba(255, 255, 255, 0.06);
-	color: #eee;
-	font:
-		14px/1 "Courier New",
-		monospace;
-	cursor: pointer;
-	flex-shrink: 0;
-}
-
-.shader-effects-panel__clone:hover {
-	background: rgba(110, 200, 255, 0.25);
-	border-color: rgba(110, 200, 255, 0.55);
-}
-
-.shader-effects-panel__remove {
-	width: 22px;
-	height: 22px;
-	padding: 0;
-	margin-right: 2px;
-	border: 1px solid rgba(255, 255, 255, 0.15);
-	border-radius: 4px;
-	background: rgba(255, 80, 80, 0.08);
-	color: #f88;
-	font:
-		16px/1 "Courier New",
-		monospace;
-	cursor: pointer;
-	flex-shrink: 0;
-}
-
-.shader-effects-panel__remove:hover {
-	background: rgba(255, 80, 80, 0.28);
-	border-color: rgba(255, 120, 120, 0.55);
-	color: #fcc;
-}
-
-.shader-effects-panel__footer {
-	display: flex;
-	gap: 6px;
-	align-items: center;
-	margin-top: 8px;
-	padding-top: 8px;
-	border-top: 1px solid rgba(255, 255, 255, 0.1);
-	flex-shrink: 0;
-}
-
-.shader-effects-panel__template {
-	flex: 1;
-	min-width: 0;
-	padding: 5px 6px;
-	border: 1px solid rgba(255, 255, 255, 0.18);
-	border-radius: 4px;
-	background: rgba(0, 0, 0, 0.4);
-	color: #eee;
-	font:
-		11px/1.2 "Courier New",
-		ui-monospace,
-		monospace;
-	cursor: pointer;
-}
-
-.shader-effects-panel__template:focus {
-	outline: none;
-	border-color: rgba(110, 200, 255, 0.65);
-}
-
-.shader-effects-panel__add {
-	width: 28px;
-	height: 28px;
-	padding: 0;
-	border: 1px solid rgba(255, 255, 255, 0.22);
-	border-radius: 4px;
-	background: rgba(110, 200, 255, 0.12);
-	color: #cfefff;
-	font:
-		18px/1 "Courier New",
-		monospace;
-	cursor: pointer;
-	flex-shrink: 0;
-}
-
-.shader-effects-panel__add:hover:not(:disabled) {
-	background: rgba(110, 200, 255, 0.3);
-	border-color: rgba(110, 200, 255, 0.55);
-}
-
-.shader-effects-panel__add:disabled {
-	opacity: 0.35;
-	cursor: default;
-}
-
-.shader-effects-panel__io {
-	height: 28px;
-	padding: 0 7px;
-	border: 1px solid rgba(255, 255, 255, 0.18);
-	border-radius: 4px;
-	background: rgba(0, 0, 0, 0.35);
-	color: rgba(220, 235, 255, 0.9);
-	font:
-		10px/1 "Courier New",
-		ui-monospace,
-		monospace;
-	cursor: pointer;
-	flex-shrink: 0;
-	white-space: nowrap;
-}
-
-.shader-effects-panel__io:hover {
-	background: rgba(110, 200, 255, 0.18);
-	border-color: rgba(110, 200, 255, 0.45);
-	color: #e8f6ff;
-}
-
-.shader-effects-panel__clear {
-	display: inline-flex;
-	align-items: center;
-	gap: 5px;
-	margin-left: auto;
-	font:
-		10px/1.2 "Courier New",
-		ui-monospace,
-		monospace;
-	color: rgba(255, 210, 190, 0.85);
-	cursor: pointer;
-	user-select: none;
-	flex-shrink: 0;
-}
-
-.shader-effects-panel__clear input {
-	margin: 0;
-	accent-color: #e8a070;
-	cursor: pointer;
-}
-
-.shader-effects-panel__body {
-	padding: 4px 8px 10px;
-	border-top: 1px solid rgba(255, 255, 255, 0.06);
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
-}
-
-.shader-effects-panel__empty {
-	opacity: 0.45;
-	padding: 4px 0;
-}
-
-.shader-effects-panel__control {
-	display: flex;
-	flex-direction: column;
-	gap: 3px;
-}
-
-.shader-effects-panel__control--bool {
-	flex-direction: row;
-	align-items: center;
-	gap: 8px;
-	cursor: pointer;
-	padding: 2px 0;
-}
-
-.shader-effects-panel__bool {
-	width: 14px;
-	height: 14px;
-	accent-color: #6ec8ff;
-	cursor: pointer;
-	flex-shrink: 0;
-}
-
-.shader-effects-panel__bool-label {
-	opacity: 0.9;
-}
-
-.shader-effects-panel__control-meta {
-	display: flex;
-	justify-content: space-between;
-	align-items: center;
-	gap: 8px;
-	opacity: 0.85;
-}
-
-.shader-effects-panel__number {
-	width: 72px;
-	box-sizing: border-box;
-	padding: 2px 4px;
-	border: 1px solid rgba(255, 255, 255, 0.18);
-	border-radius: 3px;
-	background: rgba(0, 0, 0, 0.35);
-	color: #eee;
-	font:
-		11px/1.2 "Courier New",
-		ui-monospace,
-		monospace;
-	font-variant-numeric: tabular-nums;
-	text-align: right;
-}
-
-.shader-effects-panel__number:focus {
-	outline: none;
-	border-color: rgba(110, 200, 255, 0.65);
-	background: rgba(0, 0, 0, 0.55);
-}
-
-.shader-effects-panel__number[data-integer="1"] {
-	width: 52px;
-}
-
-.shader-effects-panel__control input[type="range"],
-.shader-effects-panel__slider {
-	width: 100%;
-	margin: 0;
-	accent-color: #6ec8ff;
-	cursor: pointer;
-}
-
 /* Crisp-pixels toggle (shader panel "crisp pixels" checkbox).
    Default render is smooth — shaderEffects.setCrispPixels(false) adds .is-smooth. */
 canvas.p5Canvas:not(.is-smooth) {
@@ -653,17 +212,16 @@ canvas.p5Canvas.is-smooth {
 	display: block;
 }
 
-/* Shader effects panel — drawers to toggle / edit ShaderEffects live (key E).
-   Bottom gap leaves room for the floating shader-panel-toggle. */
+/* Shader effects panel (key E) — copied from vj-rig/public/style.css so both
+   projects share one look. Position / size: see "Panel layout" below. */
 .shader-effects-panel {
 	position: fixed;
-	--shader-panel-top: 12px;
-	--shader-panel-bottom-gap: 72px;
-	top: var(--shader-panel-top);
+	top: 12px;
 	right: 12px;
 	z-index: 9995;
-	width: min(320px, calc(100vw - 24px));
-	max-height: calc(100dvh - var(--shader-panel-top) - var(--shader-panel-bottom-gap));
+	/* every panel (E, M, V, D) is this wide, top right, one open at a time */
+	width: min(460px, calc(100vw - 24px));
+	max-height: calc(100vh - 24px);
 	display: flex;
 	flex-direction: column;
 	padding: 10px 10px 12px;
@@ -816,19 +374,27 @@ canvas.p5Canvas.is-smooth {
 }
 
 .shader-effects-panel__list {
-	overflow: auto;
+	/* Only vertical scroll — overflow:auto also showed a horizontal bar when
+	   range inputs were ~1px wider than the list (classic gutter overflow).
+	   Keep flex-basis as 0% (via flex:1), not 0px — with an auto-height panel,
+	   0px collapses the list so drawers never show. */
+	overflow-x: hidden;
+	overflow-y: auto;
 	flex: 1;
 	min-height: 0;
+	min-width: 0;
 	display: flex;
 	flex-direction: column;
 	gap: 4px;
-	padding-right: 2px;
+	overscroll-behavior: contain;
 }
 
 .shader-effects-panel__drawer {
 	border: 1px solid rgba(255, 255, 255, 0.08);
 	border-radius: 4px;
 	background: rgba(255, 255, 255, 0.03);
+	min-width: 0;
+	max-width: 100%;
 }
 
 .shader-effects-panel__drawer.is-enabled {
@@ -926,6 +492,27 @@ canvas.p5Canvas.is-smooth {
 	padding-top: 8px;
 	border-top: 1px solid rgba(255, 255, 255, 0.1);
 	flex-shrink: 0;
+	min-width: 0;
+}
+
+.shader-effects-panel__clear {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	flex-shrink: 0;
+	opacity: 0.65;
+	font-size: 10px;
+	cursor: pointer;
+	user-select: none;
+	white-space: nowrap;
+}
+
+.shader-effects-panel__clear input {
+	width: 12px;
+	height: 12px;
+	margin: 0;
+	accent-color: #f88;
+	cursor: pointer;
 }
 
 .shader-effects-panel__template {
@@ -992,28 +579,6 @@ canvas.p5Canvas.is-smooth {
 .shader-effects-panel__io:hover {
 	background: rgba(110, 200, 255, 0.18);
 	border-color: rgba(110, 200, 255, 0.45);
-	color: #e8f6ff;
-}
-
-.shader-effects-panel__clear {
-	display: inline-flex;
-	align-items: center;
-	gap: 5px;
-	margin-left: auto;
-	font:
-		10px/1.2 "Courier New",
-		ui-monospace,
-		monospace;
-	color: rgba(255, 210, 190, 0.85);
-	cursor: pointer;
-	user-select: none;
-	flex-shrink: 0;
-}
-
-.shader-effects-panel__clear input {
-	margin: 0;
-	accent-color: #e8a070;
-	cursor: pointer;
 }
 
 .shader-effects-panel__body {
@@ -1092,9 +657,58 @@ canvas.p5Canvas.is-smooth {
 .shader-effects-panel__control input[type="range"],
 .shader-effects-panel__slider {
 	width: 100%;
+	max-width: 100%;
+	box-sizing: border-box;
 	margin: 0;
 	accent-color: #6ec8ff;
 	cursor: pointer;
+}
+
+/* Panel E's "learn" (CC → param) and "key" (S-1 key → effect) buttons live in
+   the library submodule at a fixed 22–26px, so their labels overflow. Matched
+   by title since they have no class of their own; styled like .midi-chip.
+   Inline padding/font-size from the submodule need !important to override. */
+.shader-effects-panel__apply[title^="Bind the next MIDI CC"],
+.shader-effects-panel__clone[title^="Next S-1 key"] {
+	box-sizing: border-box;
+	width: 50px;
+	height: 18px;
+	padding: 0 3px !important;
+	border: 1px solid rgba(255, 255, 255, 0.16);
+	border-radius: 9px;
+	background: transparent;
+	color: rgba(255, 255, 255, 0.45);
+	font:
+		9px/1 "Courier New",
+		ui-monospace,
+		monospace !important;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	white-space: nowrap;
+	overflow: hidden;
+}
+
+.shader-effects-panel__apply[title^="Bind the next MIDI CC"]:hover,
+.shader-effects-panel__clone[title^="Next S-1 key"]:hover {
+	color: #fff;
+	border-color: rgba(110, 200, 255, 0.6);
+	background: transparent;
+}
+
+/* No system scrollbars in the panels: they still scroll with the wheel /
+   trackpad / keyboard, the bar just isn't drawn */
+.shader-effects-panel,
+.shader-effects-panel *,
+.debug-panel,
+.debug-panel * {
+	scrollbar-width: none; /* Firefox, Chrome 121+ */
+}
+
+.shader-effects-panel::-webkit-scrollbar,
+.shader-effects-panel *::-webkit-scrollbar,
+.debug-panel::-webkit-scrollbar,
+.debug-panel *::-webkit-scrollbar {
+	display: none; /* Safari, older Chrome */
 }
 
 /* Crisp-pixels toggle (shader panel "crisp pixels" checkbox).
@@ -1109,238 +723,125 @@ canvas.p5Canvas.is-smooth {
 }
 
 /* ==========================================================================
-   Params panel overrides — match shader panel aesthetic
+   Controls panel (key P) — same look as every vj-rig panel: it carries the
+   .shader-effects-panel classes (index.html), groups are drawers
+   (groupParamControls in params.js). Below: only what the library's
+   paramsPanel.css styles differently and has to be undone.
    ========================================================================== */
 
-.container {
-	width: min(360px, calc(100vw - 24px));
-	max-width: min(360px, calc(100vw - 24px));
+.params-panel {
+	/* paramsPanel.css: .container padding / colors / blur */
 	padding: 10px 10px 12px;
 	background: rgba(8, 10, 14, 0.9);
-	border: 1px solid rgba(255, 255, 255, 0.12);
-	border-radius: 6px;
 	backdrop-filter: blur(6px);
-	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
-	color: #eee;
-	font:
-		11px/1.35 "Courier New",
-		ui-monospace,
-		monospace;
+	box-shadow: none;
 }
 
-.container.show {
+.params-panel.show {
 	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
 }
 
-.title-wrapper {
-	margin-bottom: 8px;
-	padding-bottom: 6px;
-	border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.title {
-	font-size: 12px;
-	font-weight: bold;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
-	margin-bottom: 2px;
-	font-family: "Courier New", ui-monospace, monospace;
-}
-
-.spec {
-	font-size: 10px;
-	opacity: 0.45;
-	font-weight: 400;
-	font-family: "Courier New", ui-monospace, monospace;
-}
-
-.status {
-	padding: 4px 10px;
-	border: 1px solid rgba(255, 255, 255, 0.18);
-	border-radius: 4px;
-	font-size: 10px;
-	margin-top: 6px;
-	font-family: "Courier New", ui-monospace, monospace;
-}
-
-.spin-container {
-	width: 0.85em;
-	height: 0.85em;
-}
-
-.info-wrapper {
-	margin-bottom: 4px;
-}
-
-.info-container {
-	font-size: 10px;
-	font-weight: 400;
-	font-family: "Courier New", ui-monospace, monospace;
-	padding: 4px 0;
-	gap: 0.35em;
-}
-
-.info-container .info {
-	opacity: 0.55;
-	text-transform: uppercase;
-	letter-spacing: 0.04em;
-	font-size: 9px;
-}
-
-.container hr {
-	border-color: rgba(255, 255, 255, 0.1);
-}
-
-.controls-form {
-	grid-template-columns: repeat(2, 1fr);
-	gap: 8px;
-	padding: 8px 0;
-}
-
-
-.controls-form > .noise-scale-group {
-	grid-column: 1 / -1;
-}
-
-.noise-scale-group {
-	display: flex;
-	flex-direction: column;
-	gap: 3px;
-}
-
-.noise-scale-group__title {
-	font-size: 10px;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
-	opacity: 0.55;
-}
-
-.noise-scale-group__controls {
-	display: grid;
-	grid-template-columns: repeat(4, 1fr);
-	gap: 8px;
-}
-
-.noise-scale-group__controls .select-row > span {
-	text-align: center;
-	font-size: 9px;
-	opacity: 0.65;
-}
-
-.select-row {
-	gap: 3px;
-	font-size: 11px;
-	font-weight: 400;
-	font-family: "Courier New", ui-monospace, monospace;
-}
-
-.select-row span {
+.params-panel__value {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 	opacity: 0.85;
 }
 
-.select-row select {
+/* Render status dot (paramsPanel.js: .spin-container.active while rendering) */
+.params-panel .spin-container {
+	width: 8px;
+	height: 8px;
+	margin: 0 2px;
+	flex-shrink: 0;
+}
+
+.params-panel .spin {
+	display: none;
+}
+
+/* The form is the panel's scrolling list (paramsPanel.css makes it a grid) */
+.params-panel .controls-form {
+	display: flex;
+	padding: 0 2px 0 0;
+	gap: 4px;
+}
+
+/* Rows (built by paramsPanel.js): label above the select, as in a drawer body */
+.params-panel .select-row {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 3px;
+	min-width: 0;
+	font: inherit;
+}
+
+.params-panel .select-row > span {
+	color: inherit;
+	opacity: 0.85;
+}
+
+/* Lone rows (Config, Presentation) sit in the list like a drawer */
+.params-panel .controls-form > .select-row {
+	padding: 7px 8px;
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	border-radius: 4px;
+	background: rgba(255, 255, 255, 0.03);
+}
+
+/* Selects: same as the shader panel's template select */
+.params-panel .select-row select {
 	min-width: 0;
 	width: 100%;
 	padding: 5px 6px;
-	border-radius: 4px;
 	border: 1px solid rgba(255, 255, 255, 0.18);
+	border-radius: 4px;
 	background: rgba(0, 0, 0, 0.4);
 	color: #eee;
 	font:
 		11px/1.2 "Courier New",
 		ui-monospace,
 		monospace;
-	font-weight: 400;
+	cursor: pointer;
 }
 
-.select-row select:focus {
+.params-panel .select-row select:focus {
 	outline: none;
 	border-color: rgba(110, 200, 255, 0.65);
-	background: rgba(0, 0, 0, 0.55);
 }
 
-.save-wrapper {
-	margin-top: 8px;
+/* Drawer body: the group's controls side by side */
+.param-group__controls {
+	display: grid;
+	grid-template-columns: repeat(var(--param-group-cols, 2), minmax(0, 1fr));
+	gap: 8px;
 	padding-top: 8px;
-	border-top: 1px solid rgba(255, 255, 255, 0.1);
-	gap: 6px;
 }
 
-.button {
-	width: 100%;
-	padding: 5px 10px;
-	border: 1px solid rgba(255, 255, 255, 0.22);
-	border-radius: 4px;
-	background: rgba(110, 200, 255, 0.12);
-	font-size: 11px;
-	font-family: "Courier New", ui-monospace, monospace;
-	font-weight: 400;
-	overflow: visible;
+.param-group--compact .select-row > span {
+	text-align: center;
+	font-size: 9px;
 }
 
-.button span {
+/* Footer: Apply stands out like the shader panel's "+" */
+.params-panel__apply {
+	background: rgba(110, 200, 255, 0.15);
+	border-color: rgba(255, 255, 255, 0.22);
 	color: #cfefff;
-	transition: color 0.15s ease;
 }
 
-.button::after {
-	display: none;
-}
-
-.button:hover {
+.params-panel__apply:hover {
 	background: rgba(110, 200, 255, 0.3);
-	border-color: rgba(110, 200, 255, 0.55);
 }
 
-.button:hover span {
-	color: #e8f6ff;
+.params-panel .shader-effects-panel__footer {
+	flex-wrap: wrap;
 }
 
-.params-io-row {
-	gap: 6px;
-	margin-top: 0;
-}
-
-.params-io {
-	flex: 1;
-	height: 28px;
-	padding: 0 7px;
-	border: 1px solid rgba(255, 255, 255, 0.18);
-	border-radius: 4px;
-	background: rgba(0, 0, 0, 0.35);
-	color: rgba(220, 235, 255, 0.9);
-	font:
-		10px/1 "Courier New",
-		ui-monospace,
-		monospace;
-	font-weight: 400;
-}
-
-.params-io:hover {
-	background: rgba(110, 200, 255, 0.18);
-	border-color: rgba(110, 200, 255, 0.45);
-	color: #e8f6ff;
-}
-
-.persist-clear {
-	font:
-		10px/1.2 "Courier New",
-		ui-monospace,
-		monospace;
-	color: rgba(255, 210, 190, 0.85);
-	opacity: 1;
-}
-
-.persist-clear input {
-	accent-color: #e8a070;
-}
-
-.params-toggles {
-	top: 12px;
-	right: 12px;
-	gap: 6px;
-}
-
+/* Toggle buttons (Edit parameters, Generate new piece) */
 .info-toggle,
 .generate-toggle {
 	padding: 6px 10px;
@@ -1367,33 +868,6 @@ canvas.p5Canvas.is-smooth {
 .generate-toggle:hover {
 	background: rgba(0, 0, 0, 0.88);
 	border-color: rgba(255, 255, 255, 0.5);
-}
-
-
-@media (max-width: 1024px) {
-	.container {
-		width: 100vw;
-		max-width: 100vw;
-		padding: 10px 10px 12px;
-	}
-
-	.params-toggles {
-		top: 12px;
-		right: 12px;
-	}
-
-	.info-toggle,
-	.generate-toggle {
-		font-size: 10px;
-	}
-
-	.select-row {
-		font-size: 11px;
-	}
-
-	.select-row select {
-		min-width: 0;
-	}
 }
 
 /* ==========================================================================
@@ -1439,10 +913,14 @@ canvas.p5Canvas:not(.presentation) {
 		visibility 0s;
 }
 
+/* Every panel is this wide, as in vj-rig */
 .shader-effects-panel {
-	--shader-panel-top: var(--panel-inset);
-	--shader-panel-bottom-gap: var(--panel-bottom-gap);
+	width: min(460px, calc(100vw - var(--panel-inset) * 2));
+	max-width: none;
+	top: var(--panel-inset);
 	right: var(--panel-inset);
+	/* leave room under the panels for the toggle row */
+	max-height: calc(100dvh - var(--panel-inset) - var(--panel-bottom-gap));
 	z-index: 10002;
 }
 
@@ -1473,12 +951,6 @@ body:has(.shader-panel-toggle[hidden]) .params-toggles {
 	right: 16px;
 }
 
-@media (max-width: 1024px) {
-	.container {
-		width: calc(100vw - var(--panel-inset) * 2);
-		max-width: calc(100vw - var(--panel-inset) * 2);
-	}
-}
 
 /* Keyboard shortcut shown on each toggle (P, N, E) */
 .toggle-key {

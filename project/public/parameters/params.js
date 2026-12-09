@@ -15,6 +15,10 @@ window.PARAMS_UI = window.PARAMS_UI ?? {
 	options: {
 		configs: Object.keys(LIGNIS_CONFIGS),
 		reentryModes: ["degrade", "ligne"],
+		// Width of the band where particles re-enter (multiplier on the config's wrap.reentry)
+		reentryThicknesses: ["config", 0.1, 0.25, 0.5, 0.75, 1.5, 2, 3, 5, 10],
+		// First frame drawn: -1 also draws the particles' starting positions, 0 skips them
+		startFrames: [-1, 0],
 		populations: ["config", 100000, 300000, 500000, 1000000, 1500000, 2500000, 3500000],
 		particleSizes: ["config", 0.25, 0.35, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0],
 		horizontalSpeeds: ["veryFast", "fast", "standard", "slow", "snail"],
@@ -50,6 +54,8 @@ window.PARAMS_UI = window.PARAMS_UI ?? {
 	current: {
 		config: DEFAULT_CONFIG_ID,
 		reentry: "degrade",
+		reentryThickness: "config",
+		startFrame: 0,
 		population: "config",
 		particleSize: "config",
 		horizontalSpeed: "standard",
@@ -76,160 +82,32 @@ window.PARAMS_UI = window.PARAMS_UI ?? {
 
 	// ---- UI metadata (drives ParamsPanel control generation) ----
 	ui: [
-		{
-			key: "config",
-			id: "param-config",
-			label: "Config",
-			optionsKey: "configs",
-			format: (id) => configLabel(id),
-		},
-		{
-			key: "reentry",
-			id: "param-reentry",
-			label: "Re-entry",
-			optionsKey: "reentryModes",
-			format: (mode) => (mode === "degrade" ? "dégradé" : mode),
-		},
-		{
-			key: "paletteName",
-			id: "param-palette",
-			label: "Palette",
-			optionsKey: "palettes",
-			kind: "palette",
-		},
-		{
-			key: "paletteDirection",
-			id: "param-palette-direction",
-			label: "Palette direction",
-			optionsKey: "paletteDirections",
-			section: "palette",
-		},
-		{
-			key: "exposure",
-			id: "param-exposure",
-			label: "Exposure time (in frames)",
-			optionsKey: "exposures",
-		},
-		{
-			key: "population",
-			id: "param-population",
-			label: "Particle population",
-			optionsKey: "populations",
-			format: "compactNumber",
-		},
-		{
-			key: "particleSize",
-			id: "param-particle-size",
-			label: "Particle size",
-			optionsKey: "particleSizes",
-		},
-		{
-			key: "horizontalSpeed",
-			id: "param-horizontal-speed",
-			label: "Horizontal speed",
-			optionsKey: "horizontalSpeeds",
-			format: "camelToWords",
-		},
-		{
-			key: "verticalSpeed",
-			id: "param-vertical-speed",
-			label: "Vertical speed",
-			optionsKey: "verticalSpeeds",
-			format: "camelToWords",
-		},
-		{
-			key: "horizontalZigzag",
-			id: "param-horizontal-zigzag",
-			label: "Horizontal line pattern thickness",
-			optionsKey: "zigzag",
-		},
-		{
-			key: "verticalZigzag",
-			id: "param-vertical-zigzag",
-			label: "Vertical line pattern thickness",
-			optionsKey: "zigzag",
-		},
-		{
-			key: "horizontalPatternIntensity",
-			id: "param-horizontal-pattern-intensity",
-			label: "Horizontal line pattern intensity",
-			optionsKey: "horizontalPatternIntensities",
-		},
-		{
-			key: "verticalPatternIntensity",
-			id: "param-vertical-pattern-intensity",
-			label: "Vertical line pattern intensity",
-			optionsKey: "verticalPatternIntensities",
-		},
-
-		{
-			key: "innerFlowLevel",
-			id: "param-inner-flow",
-			label: "Inner flow strength",
-			optionsKey: "innerFlowLevels",
-		},
-		{
-			key: "outerFlowLevel",
-			id: "param-outer-flow",
-			label: "Outer flow strength",
-			optionsKey: "outerFlowLevels",
-		},
-
-		{
-			key: "swirlIndex",
-			id: "param-swirl-index",
-			label: "Swirl intensity",
-			optionsKey: "swirlIndex",
-		},
-		{
-			key: "noiseScale1",
-			id: "param-noise-scale-1",
-			label: "1",
-			optionsKey: "noiseScale",
-		},
-		{
-			key: "noiseScale2",
-			id: "param-noise-scale-2",
-			label: "2",
-			optionsKey: "noiseScale",
-		},
-		{
-			key: "noiseScale3",
-			id: "param-noise-scale-3",
-			label: "3",
-			optionsKey: "noiseScale",
-		},
-		{
-			key: "noiseScale4",
-			id: "param-noise-scale-4",
-			label: "4",
-			optionsKey: "noiseScale",
-		},
-		{
-			key: "octaveLevel",
-			id: "param-octave-level",
-			label: "Octave",
-			optionsKey: "octaveLevels",
-		},
-		{
-			key: "printDPI",
-			id: "param-dpi",
-			label: "Print DPI",
-			optionsKey: "printDPIs",
-		},
-		{
-			key: "externalFrame",
-			id: "param-external-frame",
-			label: "External frame",
-			optionsKey: "externalFrame",
-		},
-		{
-			key: "presentation",
-			id: "param-presentation",
-			label: "Presentation mode",
-			optionsKey: "presentations",
-			kind: "presentation",
-		},
+		{key: "config", id: "param-config", label: "Config", optionsKey: "configs", format: (id) => configLabel(id)},
+		{key: "paletteName", id: "param-palette", label: "Palette", optionsKey: "palettes", kind: "palette"},
+		{key: "paletteDirection", id: "param-palette-direction", label: "Direction", optionsKey: "paletteDirections"},
+		{key: "reentry", id: "param-reentry", label: "Mode", optionsKey: "reentryModes", format: (mode) => (mode === "degrade" ? "dégradé" : mode)},
+		{key: "reentryThickness", id: "param-reentry-thickness", label: "Thickness", optionsKey: "reentryThicknesses", format: multiplierLabel},
+		{key: "startFrame", id: "param-start-frame", label: "Start frame", optionsKey: "startFrames"},
+		{key: "exposure", id: "param-exposure", label: "Exposure (frames)", optionsKey: "exposures"},
+		{key: "population", id: "param-population", label: "Population", optionsKey: "populations", format: "compactNumber"},
+		{key: "particleSize", id: "param-particle-size", label: "Size", optionsKey: "particleSizes"},
+		{key: "horizontalSpeed", id: "param-horizontal-speed", label: "Horizontal", optionsKey: "horizontalSpeeds", format: "camelToWords"},
+		{key: "verticalSpeed", id: "param-vertical-speed", label: "Vertical", optionsKey: "verticalSpeeds", format: "camelToWords"},
+		{key: "horizontalZigzag", id: "param-horizontal-zigzag", label: "Horizontal", optionsKey: "zigzag"},
+		{key: "verticalZigzag", id: "param-vertical-zigzag", label: "Vertical", optionsKey: "zigzag"},
+		{key: "horizontalPatternIntensity", id: "param-horizontal-pattern-intensity", label: "Horizontal", optionsKey: "horizontalPatternIntensities"},
+		{key: "verticalPatternIntensity", id: "param-vertical-pattern-intensity", label: "Vertical", optionsKey: "verticalPatternIntensities"},
+		{key: "innerFlowLevel", id: "param-inner-flow", label: "Inner", optionsKey: "innerFlowLevels"},
+		{key: "outerFlowLevel", id: "param-outer-flow", label: "Outer", optionsKey: "outerFlowLevels"},
+		{key: "swirlIndex", id: "param-swirl-index", label: "Swirl", optionsKey: "swirlIndex"},
+		{key: "octaveLevel", id: "param-octave-level", label: "Octave", optionsKey: "octaveLevels"},
+		{key: "noiseScale1", id: "param-noise-scale-1", label: "1", optionsKey: "noiseScale"},
+		{key: "noiseScale2", id: "param-noise-scale-2", label: "2", optionsKey: "noiseScale"},
+		{key: "noiseScale3", id: "param-noise-scale-3", label: "3", optionsKey: "noiseScale"},
+		{key: "noiseScale4", id: "param-noise-scale-4", label: "4", optionsKey: "noiseScale"},
+		{key: "printDPI", id: "param-dpi", label: "Print DPI", optionsKey: "printDPIs"},
+		{key: "externalFrame", id: "param-external-frame", label: "External frame", optionsKey: "externalFrame"},
+		{key: "presentation", id: "param-presentation", label: "Presentation mode", optionsKey: "presentations", kind: "presentation"},
 	],
 
 	// ---- Resolved values ----
@@ -241,6 +119,10 @@ window.PARAMS_UI = window.PARAMS_UI ?? {
 function configLabel(id) {
 	const cfg = LIGNIS_CONFIGS[id];
 	return cfg ? `${cfg.family} · ${cfg.label}` : id;
+}
+
+function multiplierLabel(value) {
+	return value === "config" ? "config" : `×${value}`;
 }
 
 function configOverride(value, fallback) {
@@ -264,6 +146,8 @@ function resolveActiveConfig(current, maps) {
 	const scaleRange = ([lo, hi], k) => [lo * k, hi * k];
 	// dégradé = OG re-entry, ligne = the config's own
 	const reentry = current.reentry === "ligne" ? base : LIGNIS_CONFIGS.og;
+	const thickness = configOverride(current.reentryThickness, 1);
+	const reentryBand = Array.isArray(reentry.wrap.reentry) ? reentry.wrap.reentry.map((r) => r * thickness) : reentry.wrap.reentry * thickness;
 
 	const resolved = defineConfig(base, {
 		flow: {
@@ -284,7 +168,7 @@ function resolveActiveConfig(current, maps) {
 		},
 		zz: {ku: base.zz.ku * zigzagU, kv: base.zz.kv * zigzagV, kNeg: base.zz.kNeg === null ? null : base.zz.kNeg * zigzagU},
 		motion: {xDiv: base.motion.xDiv * speedX, yDiv: base.motion.yDiv * speedY, reentryDecay: reentry.motion.reentryDecay},
-		wrap: {reentry: reentry.wrap.reentry},
+		wrap: {reentry: reentryBand},
 		render: {
 			particleSize: configOverride(current.particleSize, base.render.particleSize),
 			particleNum: configOverride(current.population, base.render.particleNum),
@@ -301,6 +185,7 @@ window.resolveParams = function resolveParams() {
 	Object.assign(window.PARAMS_UI.resolved, {
 		config: current.config,
 		reentry: current.reentry,
+		startFrame: current.startFrame === -1 ? -1 : 0,
 		paletteName: current.paletteName,
 		paletteDirection: current.paletteDirection ?? "default",
 		printDPI: configOverride(current.printDPI, 2),
@@ -312,29 +197,51 @@ window.resolveParams = function resolveParams() {
 
 window.resolveParams();
 
-window.groupNoiseScaleControls = function groupNoiseScaleControls() {
+// Controls that go together sit side by side in a titled block, placed where
+// the block's first control was. Called once the panel is built (src/index.js).
+const PARAM_GROUPS = [
+	{title: "Palette", ids: ["param-palette", "param-palette-direction"]},
+	{title: "Re-entry (ligne / dégradé)", ids: ["param-reentry", "param-reentry-thickness"]},
+	{title: "Frames", ids: ["param-start-frame", "param-exposure"]},
+	{title: "Particles", ids: ["param-population", "param-particle-size"]},
+	{title: "Speed", ids: ["param-horizontal-speed", "param-vertical-speed"]},
+	{title: "Line pattern thickness", ids: ["param-horizontal-zigzag", "param-vertical-zigzag"]},
+	{title: "Line pattern intensity", ids: ["param-horizontal-pattern-intensity", "param-vertical-pattern-intensity"]},
+	{title: "Flow strength", ids: ["param-inner-flow", "param-outer-flow"]},
+	{title: "Flow shape", ids: ["param-swirl-index", "param-octave-level"]},
+	{title: "Noise scale", ids: ["param-noise-scale-1", "param-noise-scale-2", "param-noise-scale-3", "param-noise-scale-4"], compact: true},
+	{title: "Output", ids: ["param-dpi", "param-external-frame"]},
+];
+
+window.groupParamControls = function groupParamControls() {
 	const form = document.querySelector(".controls-form");
-	if (!form || form.querySelector(".noise-scale-group")) return;
+	if (!form || form.querySelector(".param-group")) return;
 
-	const rows = ["param-noise-scale-1", "param-noise-scale-2", "param-noise-scale-3", "param-noise-scale-4"]
-		.map((id) => document.getElementById(id)?.closest(".select-row"))
-		.filter(Boolean);
+	// Same markup as a shader panel drawer: <details> + summary + body
+	for (const def of PARAM_GROUPS) {
+		const rows = def.ids.map((id) => document.getElementById(id)?.closest(".select-row")).filter(Boolean);
+		if (rows.length === 0) continue;
 
-	if (rows.length !== 4) return;
+		const group = document.createElement("details");
+		group.className = "shader-effects-panel__drawer param-group" + (def.compact ? " param-group--compact" : "");
+		// Closed: one block open at a time (accordion, sketch.js)
+		group.open = false;
 
-	const group = document.createElement("div");
-	group.className = "noise-scale-group";
+		const summary = document.createElement("summary");
+		summary.className = "shader-effects-panel__summary";
+		const name = document.createElement("span");
+		name.className = "shader-effects-panel__name";
+		name.textContent = def.title;
+		summary.appendChild(name);
 
-	const title = document.createElement("div");
-	title.className = "noise-scale-group__title";
-	title.textContent = "Noise scale";
+		const controls = document.createElement("div");
+		controls.className = "shader-effects-panel__body param-group__controls";
+		controls.style.setProperty("--param-group-cols", String(rows.length));
 
-	const controls = document.createElement("div");
-	controls.className = "noise-scale-group__controls";
-
-	group.append(title, controls);
-	form.insertBefore(group, rows[0]);
-	rows.forEach((row) => controls.appendChild(row));
+		group.append(summary, controls);
+		rows[0].before(group);
+		rows.forEach((row) => controls.appendChild(row));
+	}
 };
 
 const CURRENT_PARAMS = window.PARAMS_UI?.resolved ?? {};

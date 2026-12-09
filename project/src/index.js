@@ -49,7 +49,9 @@ if (typeof ParamsPanel !== "undefined") {
 			presentation: true,
 		},
 	});
-	if (typeof groupNoiseScaleControls === "function") {
-		groupNoiseScaleControls();
+	// After ParamsPanel builds the form (it waits for DOMContentLoaded while loading)
+	if (typeof groupParamControls === "function") {
+		if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", groupParamControls);
+		else groupParamControls();
 	}
 }

@@ -375,6 +375,7 @@ async function setup() {
 		setupDevPanels();
 	}
 	setupPanelExclusivity();
+	setupDrawerAccordion();
 
 	// Log available controls and performance settings
 	console.log("Controls: Press 'D' to toggle debug bounds (green=padding, red=movement)");
@@ -424,6 +425,26 @@ function closeParamsPanel(container) {
 /** Close every panel except the one whose element is `el` (null closes them all). */
 function closeOtherPanels(el) {
 	for (const p of overlayPanels()) if (p.el !== el && p.visible()) p.hide();
+}
+
+// Drawers (shader effects, Controls blocks) work as an accordion: opening one
+// closes the others in the same list. "toggle" doesn't bubble, so capture it.
+let drawerAccordionBound = false;
+function setupDrawerAccordion() {
+	if (drawerAccordionBound) return;
+	drawerAccordionBound = true;
+	document.addEventListener(
+		"toggle",
+		(e) => {
+			const drawer = e.target;
+			if (!(drawer instanceof HTMLDetailsElement) || !drawer.open) return;
+			if (!drawer.classList.contains("shader-effects-panel__drawer")) return;
+			for (const other of drawer.parentElement.querySelectorAll(":scope > details.shader-effects-panel__drawer[open]")) {
+				if (other !== drawer) other.open = false;
+			}
+		},
+		true,
+	);
 }
 
 let panelObserver = null;
@@ -516,7 +537,8 @@ function startSketchAnimation() {
 		cycleLength: cycle,
 		currentFrame: 0, // Add current frame tracking
 		renderItem: (mover, currentFrame) => {
-			if (currentFrame > 0) {
+			// Start frame -1 also draws the starting positions (frame 0)
+			if (currentFrame > (CURRENT_PARAMS.startFrame ?? 0)) {
 				mover.show(mainCanvas);
 			}
 		},
