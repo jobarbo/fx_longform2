@@ -341,15 +341,60 @@ async function setup() {
 
 	// Dev panels: D = debug/audio panel, E = shader effects panel
 	setupDevPanels();
+	setupPanelExclusivity();
 
 	// Log available controls and performance settings
-	console.log("Controls: D debug/audio panel · E shader panel · B debug bounds · G symmetry debug · C controls");
+	console.log("Controls: D debug/audio panel · E shader panel · P controls panel · N new piece · Esc close panel · B debug bounds · G symmetry debug · C controls");
 	if (sketchShadersEnabled() && shaderCanvas) {
 		console.log(`Shader performance: Frame rate limited to ${shaderEffects.getFrameRate()}fps to match p5.js draw speed`);
 		console.log(`Use shaderEffects.setFrameRate(fps) to adjust the frame rate to match your p5.js settings`);
 	} else {
 		console.log("Running without shader effects");
 	}
+}
+
+// Panels (Debug, Controls, Shaders) all open at the same spot on the right, as
+// in vj-rig: opening one closes the others. The panels' classes are watched, so
+// every way of opening one counts (toggle buttons, keys D / E / P, code).
+function overlayPanels() {
+	const list = [];
+	const container = document.querySelector(".container");
+	if (container) {
+		list.push({el: container, visible: () => container.classList.contains("show"), hide: () => closeParamsPanel(container)});
+	}
+	const add = (panel) => panel?.el && list.push({el: panel.el, visible: () => !!panel.visible, hide: () => panel.hide()});
+	if (typeof debugPanel !== "undefined") add(debugPanel);
+	if (typeof shaderEffectsPanel !== "undefined") add(shaderEffectsPanel);
+	return list;
+}
+
+/** Close the Controls panel and reset its toggle button (state owned by paramsPanel.js). */
+function closeParamsPanel(container) {
+	container.classList.remove("show");
+	const toggle = document.querySelector(".info-toggle");
+	if (!toggle) return;
+	toggle.classList.remove("is-open");
+	toggle.title = "Edit parameters";
+	toggle.setAttribute("aria-label", toggle.title);
+}
+
+/** Close every panel except the one whose element is `el` (null closes them all). */
+function closeOtherPanels(el) {
+	for (const p of overlayPanels()) if (p.el !== el && p.visible()) p.hide();
+}
+
+let panelObserver = null;
+function setupPanelExclusivity() {
+	if (typeof isInIframe === "function" && isInIframe()) return;
+	panelObserver?.disconnect();
+	const panels = overlayPanels();
+	panelObserver = new MutationObserver((records) => {
+		for (const r of records) {
+			const panel = overlayPanels().find((p) => p.el === r.target);
+			if (panel?.visible()) closeOtherPanels(panel.el);
+		}
+	});
+	for (const p of panels) panelObserver.observe(p.el, {attributes: true, attributeFilter: ["class"]});
 }
 
 function canvasSetup() {
@@ -597,6 +642,19 @@ function keyPressed() {
 	const tag = document.activeElement?.tagName;
 	if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || document.activeElement?.isContentEditable) {
 		return;
+	}
+
+	if (key === "Escape") {
+		closeOtherPanels(null);
+		return;
+	}
+
+	if (key === "P" || key === "p") {
+		document.querySelector(".info-toggle.show")?.click();
+	}
+
+	if (key === "N" || key === "n") {
+		document.querySelector(".generate-toggle.show")?.click();
 	}
 
 	if (key === "D" || key === "d") {
