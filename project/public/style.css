@@ -808,6 +808,15 @@ canvas.p5Canvas.is-smooth {
 	cursor: pointer;
 }
 
+/* Inactive mode's control (re-entry: line thickness vs gradient width) */
+.params-panel .select-row:has(select:disabled) {
+	opacity: 0.35;
+}
+
+.params-panel .select-row select:disabled {
+	cursor: default;
+}
+
 .params-panel .select-row select:focus {
 	outline: none;
 	border-color: rgba(110, 200, 255, 0.65);
@@ -883,10 +892,70 @@ canvas.p5Canvas.is-smooth {
 	--panel-bottom-gap: 72px;
 }
 
-/* Artwork pinned to the left edge: the panels open on the right.
-   Presentation mode stays centered (the frame is centered around it). */
-canvas.p5Canvas:not(.presentation) {
+/* Artwork pinned to the left edge: the panels open on the right. */
+span.frame:not(.presentation) ~ canvas.p5Canvas {
 	margin: auto auto auto 0;
+}
+
+/* ---- Presentation mode ----
+   Keyed on the frame instead of the canvas: paramsPanel.js puts .presentation
+   on the first canvas.p5Canvas of the page, which is not always the one on
+   screen (createGraphics + WEBGL shader canvas). The frame always gets it, and
+   the displayed canvas sits right after it in main.main (fitDisplayToViewport).
+
+   The canvas shrinks to 85% of the viewport (as in paramsPanel.css), the frame
+   hugs it, and both stay on the left: the gap on the left equals the gap above.
+
+   --present-w / -h: the canvas box before any rotation.
+   --present-vis-w / -h: what is seen on screen (swapped when rotated 90°). */
+main.main {
+	--frame-border: 0.9vh;
+	--present-w: min(85vw, 85vh * var(--art-w, 1) / var(--art-h, 1));
+	--present-h: min(85vh, 85vw * var(--art-h, 1) / var(--art-w, 1));
+	--present-vis-w: var(--present-w);
+	--present-vis-h: var(--present-h);
+}
+
+main.main:has(> span.frame.presentation.horizontal) {
+	--present-w: min(85vh, 85vw * var(--art-w, 1) / var(--art-h, 1));
+	--present-h: min(85vw, 85vh * var(--art-h, 1) / var(--art-w, 1));
+	--present-vis-w: var(--present-h);
+	--present-vis-h: var(--present-w);
+}
+
+main.main {
+	/* Gap above the frame, reused on the left */
+	--present-gap: calc((100vh - var(--present-vis-h)) / 2 - var(--frame-border));
+	/* Layout left edge of the frame: a rotated box turns around its center,
+	   so shift by half the difference between seen and layout widths */
+	--frame-left: calc(var(--present-gap) + (var(--present-vis-w) - var(--present-w)) / 2);
+}
+
+/* .horizontal listed too: paramsPanel.css sizes span.frame.presentation.horizontal */
+span.frame.presentation,
+span.frame.presentation.horizontal {
+	margin: auto auto auto var(--frame-left);
+	width: calc(var(--present-w) + var(--frame-border) * 2);
+	height: calc(var(--present-h) + var(--frame-border) * 2);
+}
+
+span.frame.presentation ~ canvas.p5Canvas {
+	margin: auto auto auto calc(var(--frame-left) + var(--frame-border));
+	width: var(--present-w) !important;
+	max-width: none !important;
+	max-height: none !important;
+	box-shadow:
+		2.8px 2.8px 2.2px rgba(0, 0, 0, 0.05),
+		6.7px 6.7px 5.3px rgba(0, 0, 0, 0.065),
+		12.5px 12.5px 10px rgba(0, 0, 0, 0.072),
+		22.3px 22.3px 17.9px rgba(0, 0, 0, 0.074),
+		41.8px 41.8px 33.4px rgba(0, 0, 0, 0.073),
+		100px 100px 80px rgba(0, 0, 0, 0.07);
+	transition: 0.2s ease-in-out;
+}
+
+span.frame.presentation.horizontal ~ canvas.p5Canvas {
+	transform: rotate(90deg);
 }
 
 /* Controls panel: from the left drawer to a card at the top right,

@@ -15,8 +15,9 @@ window.PARAMS_UI = window.PARAMS_UI ?? {
 	options: {
 		configs: Object.keys(LIGNIS_CONFIGS),
 		reentryModes: ["degrade", "ligne"],
-		// Width of the band where particles re-enter (multiplier on the config's wrap.reentry)
-		reentryThicknesses: ["config", 0.1, 0.25, 0.5, 0.75, 1.5, 2, 3, 5, 10],
+		// Re-entry band, one control per mode (see maps.lineThickness / maps.gradientWidth)
+		lineThicknesses: ["config", "thread", "hairline", "fine", "light", "normal", "medium", "bold", "heavy", "massive"],
+		gradientWidths: ["config", "sliver", "tight", "soft", "normal", "broad", "wide", "veryWide", "huge", "flood"],
 		// First frame drawn: -1 also draws the particles' starting positions, 0 skips them
 		startFrames: [-1, 0],
 		populations: ["config", 100000, 300000, 500000, 1000000, 1500000, 2500000, 3500000],
@@ -48,13 +49,28 @@ window.PARAMS_UI = window.PARAMS_UI ?? {
 		speed: {veryFast: 0.33, fast: 0.56, standard: 1, slow: 1.67, snail: 11.1},
 		innerFlow: {low: 0.5, standard: 1, medium: 2, high: 5},
 		outerFlow: {low: 0.5, standard: 1, medium: 2, high: 5},
+		// ligne: multiplier on the mode's thin fixed band (0.0075, or the config's own line)
+		lineThickness: {thread: 0.1, hairline: 0.25, fine: 0.5, light: 0.75, normal: 1, medium: 1.5, bold: 2, heavy: 4, massive: 8},
+		// dégradé: [min, max] band it starts from before shrinking (normal = OG's)
+		gradientWidth: {
+			sliver: [0.003, 0.01],
+			tight: [0.008, 0.025],
+			soft: [0.015, 0.045],
+			normal: LIGNIS_CONFIGS.og.wrap.reentry,
+			broad: [0.03, 0.11],
+			wide: [0.04, 0.14],
+			veryWide: [0.07, 0.25],
+			huge: [0.1, 0.4],
+			flood: [0.15, 0.6],
+		},
 	},
 
 	// ---- Current selections (string keys or plain numbers) ----
 	current: {
 		config: DEFAULT_CONFIG_ID,
 		reentry: "degrade",
-		reentryThickness: "config",
+		lineThickness: "config",
+		gradientWidth: "config",
 		startFrame: 0,
 		population: "config",
 		particleSize: "config",
@@ -86,7 +102,8 @@ window.PARAMS_UI = window.PARAMS_UI ?? {
 		{key: "paletteName", id: "param-palette", label: "Palette", optionsKey: "palettes", kind: "palette"},
 		{key: "paletteDirection", id: "param-palette-direction", label: "Direction", optionsKey: "paletteDirections"},
 		{key: "reentry", id: "param-reentry", label: "Mode", optionsKey: "reentryModes", format: (mode) => (mode === "degrade" ? "dégradé" : mode)},
-		{key: "reentryThickness", id: "param-reentry-thickness", label: "Thickness", optionsKey: "reentryThicknesses", format: multiplierLabel},
+		{key: "lineThickness", id: "param-line-thickness", label: "Line thickness", optionsKey: "lineThicknesses", format: (k) => (k === "config" ? k : presetLabel(k, `×${window.PARAMS_UI.maps.lineThickness[k]}`))},
+		{key: "gradientWidth", id: "param-gradient-width", label: "Gradient width", optionsKey: "gradientWidths", format: (k) => (k === "config" ? k : presetLabel(k, window.PARAMS_UI.maps.gradientWidth[k].join("–")))},
 		{key: "startFrame", id: "param-start-frame", label: "Start frame", optionsKey: "startFrames"},
 		{key: "exposure", id: "param-exposure", label: "Exposure (frames)", optionsKey: "exposures"},
 		{key: "population", id: "param-population", label: "Population", optionsKey: "populations", format: "compactNumber"},
@@ -121,13 +138,30 @@ function configLabel(id) {
 	return cfg ? `${cfg.family} · ${cfg.label}` : id;
 }
 
-function multiplierLabel(value) {
-	return value === "config" ? "config" : `×${value}`;
-}
-
 function configOverride(value, fallback) {
 	const num = Number(value);
 	return value === "config" || !Number.isFinite(num) ? fallback : num;
+}
+
+// "veryWide", "0.07–0.25" → "very wide (0.07–0.25)"
+function presetLabel(key, value) {
+	const name = String(key).replace(/([A-Z])/g, " $1").toLowerCase();
+	return `${name} (${value})`;
+}
+
+// Band where wrapped particles re-enter, curated per mode.
+// "config" keeps the config's own band when it is of that mode (a fixed line,
+// or a dégradé that shrinks), else the mode's default (0.0075 line / OG band).
+function resolveReentryBand(current, maps, base, reentry) {
+	if (current.reentry === "ligne") {
+		const k = maps.lineThickness[current.lineThickness] ?? 1;
+		const band = reentry.wrap.reentry;
+		return Array.isArray(band) ? band.map((r) => r * k) : band * k;
+	}
+	if (current.gradientWidth === "config" || !maps.gradientWidth[current.gradientWidth]) {
+		return base.motion.reentryDecay ? base.wrap.reentry : maps.gradientWidth.normal;
+	}
+	return maps.gradientWidth[current.gradientWidth];
 }
 
 // Read by Mover / INIT, mutated in place
@@ -144,10 +178,12 @@ function resolveActiveConfig(current, maps) {
 	const zigzagV = maps.zigzag[current.verticalZigzag] ?? 1;
 	const noiseScales = [current.noiseScale1, current.noiseScale2, current.noiseScale3, current.noiseScale4].map((level) => maps.noiseScale[level] ?? 1);
 	const scaleRange = ([lo, hi], k) => [lo * k, hi * k];
-	// dégradé = OG re-entry, ligne = the config's own
-	const reentry = current.reentry === "ligne" ? base : LIGNIS_CONFIGS.og;
-	const thickness = configOverride(current.reentryThickness, 1);
-	const reentryBand = Array.isArray(reentry.wrap.reentry) ? reentry.wrap.reentry.map((r) => r * thickness) : reentry.wrap.reentry * thickness;
+	// dégradé = OG re-entry: wide band [0.025, 0.08] that shrinks over the frames.
+	// ligne = a thin fixed band: the config's own when it already is one (legacy,
+	// Equilibrium, Gridfall…), else the line from before the dégradé commit
+	// (6933e54), kept by "Larger composition": 0.0075, no decay.
+	const reentry = current.reentry !== "ligne" ? LIGNIS_CONFIGS.og : base.motion.reentryDecay ? LIGNIS_CONFIGS.larger : base;
+	const reentryBand = resolveReentryBand(current, maps, base, reentry);
 
 	const resolved = defineConfig(base, {
 		flow: {
@@ -201,7 +237,7 @@ window.resolveParams();
 // the block's first control was. Called once the panel is built (src/index.js).
 const PARAM_GROUPS = [
 	{title: "Palette", ids: ["param-palette", "param-palette-direction"]},
-	{title: "Re-entry (ligne / dégradé)", ids: ["param-reentry", "param-reentry-thickness"]},
+	{title: "Re-entry (ligne / dégradé)", ids: ["param-reentry", "param-line-thickness", "param-gradient-width"]},
 	{title: "Frames", ids: ["param-start-frame", "param-exposure"]},
 	{title: "Particles", ids: ["param-population", "param-particle-size"]},
 	{title: "Speed", ids: ["param-horizontal-speed", "param-vertical-speed"]},
@@ -242,7 +278,20 @@ window.groupParamControls = function groupParamControls() {
 		rows[0].before(group);
 		rows.forEach((row) => controls.appendChild(row));
 	}
+
+	// Only the active re-entry mode's control is editable
+	document.getElementById("param-reentry")?.addEventListener("change", syncReentryControls);
+	window.addEventListener("render:started", syncReentryControls); // after Apply / JSON import
+	syncReentryControls();
 };
+
+function syncReentryControls() {
+	const ligne = document.getElementById("param-reentry")?.value === "ligne";
+	const line = document.getElementById("param-line-thickness");
+	const gradient = document.getElementById("param-gradient-width");
+	if (line) line.disabled = !ligne;
+	if (gradient) gradient.disabled = ligne;
+}
 
 const CURRENT_PARAMS = window.PARAMS_UI?.resolved ?? {};
 
