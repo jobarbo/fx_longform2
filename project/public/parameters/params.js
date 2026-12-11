@@ -24,7 +24,9 @@ window.PARAMS_UI = window.PARAMS_UI ?? {
 		particleSizes: ["config", 0.25, 0.35, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0],
 		horizontalSpeeds: ["veryFast", "fast", "standard", "slow", "snail"],
 		verticalSpeeds: ["veryFast", "fast", "standard", "slow", "snail"],
-		innerFlowLevels: ["low", "standard", "medium", "high"],
+		flowModes: ["config", "sine", "noise", "noiseSine"],
+		edgeSoftness: ["config", "hard", "crisp", "soft", "smooth", "melted"],
+		zzRules: ["config", "half", "sym", "cross", "abs", "raw"],
 		outerFlowLevels: ["low", "standard", "medium", "high"],
 		horizontalPatternIntensities: ["low", "normal", "high", "intense", "extreme"],
 		verticalPatternIntensities: ["low", "normal", "high", "intense", "extreme"],
@@ -42,12 +44,17 @@ window.PARAMS_UI = window.PARAMS_UI ?? {
 
 	// ---- Lookup maps (enum → multiplier) ----
 	maps: {
-		swirl: {none: 1, low: 2, medium: 5, high: 10, veryHigh: 25, extreme: 50},
+		// Added to flow.a1/a2 (domain-warp strength). The warp noise moves points by
+		// ±0.5·a px over a ~500 px wavelength, so it needs hundreds to show.
+		swirl: {none: 0, low: 25, medium: 75, high: 150, veryHigh: 300, extreme: 600},
 		zigzag: {hairline: 0.36, fine: 0.6, normal: 1, large: 1.4, XL: 1.8},
 		noiseScale: {low: 1, medium: 2, high: 4, intense: 6, extreme: 8},
-		patternIntensity: {low: 0.5, normal: 1, high: 1.5, intense: 2, extreme: 4},
+		// Divides zz.mapRange (like retro-futura): the ZZ saturates against the
+		// bounds sooner, so the pattern hardens without speeding the particles up.
+		patternIntensity: {low: 0.67, normal: 1, high: 2, intense: 10, extreme: 100},
+		// Multiplies bounds.input: how wide the pNoise bounds blend from min to max
+		edgeSoftness: {hard: 0.01, crisp: 0.25, soft: 10, smooth: 40, melted: 100},
 		speed: {veryFast: 0.33, fast: 0.56, standard: 1, slow: 1.67, snail: 11.1},
-		innerFlow: {low: 0.5, standard: 1, medium: 2, high: 5},
 		outerFlow: {low: 0.5, standard: 1, medium: 2, high: 5},
 		// ligne: multiplier on the mode's thin fixed band (0.0075, or the config's own line)
 		lineThickness: {thread: 0.1, hairline: 0.25, fine: 0.5, light: 0.75, normal: 1, medium: 1.5, bold: 2, heavy: 4, massive: 8},
@@ -76,7 +83,9 @@ window.PARAMS_UI = window.PARAMS_UI ?? {
 		particleSize: "config",
 		horizontalSpeed: "standard",
 		verticalSpeed: "standard",
-		innerFlowLevel: "standard",
+		flowMode: "config",
+		edgeSoftness: "config",
+		zzRule: "config",
 		outerFlowLevel: "standard",
 		horizontalPatternIntensity: "normal",
 		verticalPatternIntensity: "normal",
@@ -114,8 +123,10 @@ window.PARAMS_UI = window.PARAMS_UI ?? {
 		{key: "verticalZigzag", id: "param-vertical-zigzag", label: "Vertical", optionsKey: "zigzag"},
 		{key: "horizontalPatternIntensity", id: "param-horizontal-pattern-intensity", label: "Horizontal", optionsKey: "horizontalPatternIntensities"},
 		{key: "verticalPatternIntensity", id: "param-vertical-pattern-intensity", label: "Vertical", optionsKey: "verticalPatternIntensities"},
-		{key: "innerFlowLevel", id: "param-inner-flow", label: "Inner", optionsKey: "innerFlowLevels"},
-		{key: "outerFlowLevel", id: "param-outer-flow", label: "Outer", optionsKey: "outerFlowLevels"},
+		{key: "zzRule", id: "param-zz-rule", label: "Rule", optionsKey: "zzRules"},
+		{key: "flowMode", id: "param-flow-mode", label: "Mode", optionsKey: "flowModes"},
+		{key: "outerFlowLevel", id: "param-outer-flow", label: "Span", optionsKey: "outerFlowLevels"},
+		{key: "edgeSoftness", id: "param-edge-softness", label: "Edge softness", optionsKey: "edgeSoftness", format: (k) => (k === "config" ? k : presetLabel(k, `×${window.PARAMS_UI.maps.edgeSoftness[k]}`))},
 		{key: "swirlIndex", id: "param-swirl-index", label: "Swirl", optionsKey: "swirlIndex"},
 		{key: "octaveLevel", id: "param-octave-level", label: "Octave", optionsKey: "octaveLevels"},
 		{key: "noiseScale1", id: "param-noise-scale-1", label: "1", optionsKey: "noiseScale"},
@@ -136,6 +147,11 @@ window.PARAMS_UI = window.PARAMS_UI ?? {
 function configLabel(id) {
 	const cfg = LIGNIS_CONFIGS[id];
 	return cfg ? `${cfg.family} · ${cfg.label}` : id;
+}
+
+// String choice ("config" = keep the config's own)
+function choiceOverride(value, fallback) {
+	return value && value !== "config" ? value : fallback;
 }
 
 function configOverride(value, fallback) {
@@ -171,13 +187,12 @@ function resolveActiveConfig(current, maps) {
 	const base = LIGNIS_CONFIGS[current.config] ?? LIGNIS_CONFIGS[DEFAULT_CONFIG_ID];
 	const speedX = maps.speed[current.horizontalSpeed] ?? 1;
 	const speedY = maps.speed[current.verticalSpeed] ?? 1;
-	const swirl = maps.swirl[current.swirlIndex] ?? 1;
+	const swirl = maps.swirl[current.swirlIndex] ?? 0;
 	const intensityU = maps.patternIntensity[current.horizontalPatternIntensity] ?? 1;
 	const intensityV = maps.patternIntensity[current.verticalPatternIntensity] ?? 1;
 	const zigzagU = maps.zigzag[current.horizontalZigzag] ?? 1;
 	const zigzagV = maps.zigzag[current.verticalZigzag] ?? 1;
 	const noiseScales = [current.noiseScale1, current.noiseScale2, current.noiseScale3, current.noiseScale4].map((level) => maps.noiseScale[level] ?? 1);
-	const scaleRange = ([lo, hi], k) => [lo * k, hi * k];
 	// dégradé = OG re-entry: wide band [0.025, 0.08] that shrinks over the frames.
 	// ligne = a thin fixed band: the config's own when it already is one (legacy,
 	// Equilibrium, Gridfall…), else the line from before the dégradé commit
@@ -187,22 +202,27 @@ function resolveActiveConfig(current, maps) {
 
 	const resolved = defineConfig(base, {
 		flow: {
+			mode: choiceOverride(current.flowMode, base.flow.mode),
 			octave: configOverride(current.octaveLevel, base.flow.octave),
-			a1: base.flow.a1 * swirl,
-			a2: base.flow.a2 * swirl,
+			a1: base.flow.a1 + swirl,
+			a2: base.flow.a2 + swirl,
 		},
 		noise: {noiseScale: base.noise.noiseScale.map((ns, i) => ns * noiseScales[i])},
 		bounds: {
-			maxU: scaleRange(base.bounds.maxU, intensityU),
-			minU: scaleRange(base.bounds.minU, intensityU),
-			maxV: scaleRange(base.bounds.maxV, intensityV),
-			minV: scaleRange(base.bounds.minV, intensityV),
+			// Octave also drives the bounds noise: that is where extra octaves show
+			octave: configOverride(current.octaveLevel, base.bounds.octave),
+			input: base.bounds.input * (maps.edgeSoftness[current.edgeSoftness] ?? 1),
 		},
-		uv: {
-			inner: base.uv.inner * (maps.innerFlow[current.innerFlowLevel] ?? 1),
-			span: base.uv.span * (maps.outerFlow[current.outerFlowLevel] ?? 1),
+		uv: {span: base.uv.span * (maps.outerFlow[current.outerFlowLevel] ?? 1)},
+		zz: {
+			rule: choiceOverride(current.zzRule, base.zz.rule),
+			ku: base.zz.ku * zigzagU,
+			kv: base.zz.kv * zigzagV,
+			kNeg: base.zz.kNeg === null ? null : base.zz.kNeg * zigzagU,
+			// Raw-ZZ configs (mapRange null) have no range: intensity has no effect there
+			mapRangeU: base.zz.mapRange ? base.zz.mapRange / intensityU : null,
+			mapRangeV: base.zz.mapRange ? base.zz.mapRange / intensityV : null,
 		},
-		zz: {ku: base.zz.ku * zigzagU, kv: base.zz.kv * zigzagV, kNeg: base.zz.kNeg === null ? null : base.zz.kNeg * zigzagU},
 		motion: {xDiv: base.motion.xDiv * speedX, yDiv: base.motion.yDiv * speedY, reentryDecay: reentry.motion.reentryDecay},
 		wrap: {reentry: reentryBand},
 		render: {
@@ -242,8 +262,8 @@ const PARAM_GROUPS = [
 	{title: "Particles", ids: ["param-population", "param-particle-size"]},
 	{title: "Speed", ids: ["param-horizontal-speed", "param-vertical-speed"]},
 	{title: "Line pattern thickness", ids: ["param-horizontal-zigzag", "param-vertical-zigzag"]},
-	{title: "Line pattern intensity", ids: ["param-horizontal-pattern-intensity", "param-vertical-pattern-intensity"]},
-	{title: "Flow strength", ids: ["param-inner-flow", "param-outer-flow"]},
+	{title: "Line pattern intensity", ids: ["param-zz-rule", "param-horizontal-pattern-intensity", "param-vertical-pattern-intensity"]},
+	{title: "Flow field", ids: ["param-flow-mode", "param-outer-flow", "param-edge-softness"]},
 	{title: "Flow shape", ids: ["param-swirl-index", "param-octave-level"]},
 	{title: "Noise scale", ids: ["param-noise-scale-1", "param-noise-scale-2", "param-noise-scale-3", "param-noise-scale-4"], compact: true},
 	{title: "Output", ids: ["param-dpi", "param-external-frame"]},

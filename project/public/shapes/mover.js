@@ -237,12 +237,14 @@ const ZZ_RULES = {
 	//! cross
 	cross: (u, v, zzu, zzv) => [u < 0 ? -zzv : zzu, v < 0 ? -zzu : zzv],
 	//! abs (negatives use zz.kNeg)
-	abs: (u, v, zzu, zzv, zz, bounds) => [u < 0 ? -zzValue(Math.abs(u), zz.kNeg ?? zz.ku, zz, bounds[2], bounds[0]) : zzu, v < 0 ? -zzValue(Math.abs(v), zz.kNeg ?? zz.kv, zz, bounds[3], bounds[1]) : zzv],
+	abs: (u, v, zzu, zzv, zz, bounds) => [u < 0 ? -zzValue(Math.abs(u), zz.kNeg ?? zz.ku, zz.mapRangeU, zz, bounds[2], bounds[0]) : zzu, v < 0 ? -zzValue(Math.abs(v), zz.kNeg ?? zz.kv, zz.mapRangeV, zz, bounds[3], bounds[1]) : zzv],
 };
 
-function zzValue(x, k, zz, min, max) {
+// range: ZZ input range mapped onto [min, max] (null = raw ZZ). Smaller = the
+// ZZ saturates against the bounds sooner = harder pattern, same max speed.
+function zzValue(x, k, range, zz, min, max) {
 	const z = ZZ(x, zz.m, zz.b, k);
-	return zz.mapRange ? map(z, -zz.mapRange, zz.mapRange, min, max, true) : z;
+	return range ? map(z, -range, range, min, max, true) : z;
 }
 
 // ============================================================================
@@ -277,8 +279,8 @@ function superCurve(x, y, amplitude1, amplitude2, s, cfg) {
 	const [u, v] = UV_MODES[cfg.uv.mode](un, vn, nx, ny, s, cfg.uv, bounds);
 
 	const zz = cfg.zz;
-	const zzu = zzValue(u, zz.ku, zz, minU, maxU);
-	const zzv = zzValue(v, zz.kv, zz, minV, maxV);
+	const zzu = zzValue(u, zz.ku, zz.mapRangeU, zz, minU, maxU);
+	const zzv = zzValue(v, zz.kv, zz.mapRangeV, zz, minV, maxV);
 	const [zu, zv] = ZZ_RULES[zz.rule](u, v, zzu, zzv, zz, bounds);
 
 	let p = createVector(zu, zv);

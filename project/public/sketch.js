@@ -656,7 +656,8 @@ function INIT(rseed, nseed) {
 		movers.push(new Mover(x, y, scl1, scl2, scl3, sclOffset1, sclOffset2, sclOffset3, amplitude1, amplitude2, xMin, xMax, yMin, yMax, isBordered, rseed, nseed, baseHSLPalette));
 	}
 
-	let bgCol = color(25, 5, 100);
+	// Reversed palette: RGB inverse of the warm off-white (≈ #FFF8F2 → #00070D)
+	let bgCol = CURRENT_PARAMS.paletteDirection === "reversed" ? color(205, 100, 5) : color(25, 5, 100);
 	mainCanvas.background(bgCol);
 
 	//initGrid(50);
