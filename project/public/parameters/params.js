@@ -100,85 +100,85 @@ window.PARAMS_UI = window.PARAMS_UI ?? {
 		{
 			key: "paletteDirection",
 			id: "param-palette-direction",
-			label: "Palette direction",
+			label: "Direction",
 			optionsKey: "paletteDirections",
 			section: "palette", // rendered inside the palette fieldset at the bottom of the panel
 		},
 		{
 			key: "exposure",
 			id: "param-exposure",
-			label: "Exposure time (in frames)",
+			label: "Exposure (frames)",
 			optionsKey: "exposures",
 		},
 		{
 			key: "population",
 			id: "param-population",
-			label: "Particle population",
+			label: "Population",
 			optionsKey: "populations",
 			format: "compactNumber",
 		},
 		{
 			key: "particleSize",
 			id: "param-particle-size",
-			label: "Particle size",
+			label: "Size",
 			optionsKey: "particleSizes",
 		},
 		{
 			key: "horizontalSpeed",
 			id: "param-horizontal-speed",
-			label: "Horizontal speed",
+			label: "Horizontal",
 			optionsKey: "horizontalSpeeds",
 			format: "camelToWords",
 		},
 		{
 			key: "verticalSpeed",
 			id: "param-vertical-speed",
-			label: "Vertical speed",
+			label: "Vertical",
 			optionsKey: "verticalSpeeds",
 			format: "camelToWords",
 		},
 		{
 			key: "horizontalZigzag",
 			id: "param-horizontal-zigzag",
-			label: "Horizontal line pattern thickness",
+			label: "Horizontal",
 			optionsKey: "zigzag",
 		},
 		{
 			key: "verticalZigzag",
 			id: "param-vertical-zigzag",
-			label: "Vertical line pattern thickness",
+			label: "Vertical",
 			optionsKey: "zigzag",
 		},
 		{
 			key: "horizontalPatternIntensity",
 			id: "param-horizontal-pattern-intensity",
-			label: "Horizontal line pattern intensity",
+			label: "Horizontal",
 			optionsKey: "horizontalPatternIntensities",
 		},
 		{
 			key: "verticalPatternIntensity",
 			id: "param-vertical-pattern-intensity",
-			label: "Vertical line pattern intensity",
+			label: "Vertical",
 			optionsKey: "verticalPatternIntensities",
 		},
 
 		{
 			key: "innerFlowLevel",
 			id: "param-inner-flow",
-			label: "Inner flow strength",
+			label: "Inner",
 			optionsKey: "innerFlowLevels",
 		},
 		{
 			key: "outerFlowLevel",
 			id: "param-outer-flow",
-			label: "Outer flow strength",
+			label: "Outer",
 			optionsKey: "outerFlowLevels",
 		},
 
 		{
 			key: "swirlIndex",
 			id: "param-swirl-index",
-			label: "Swirl intensity",
+			label: "Swirl",
 			optionsKey: "swirlIndex",
 		},
 		{
@@ -273,29 +273,49 @@ window.resolveParams = function resolveParams() {
 window.resolveParams();
 
 /** Groups the four noise-scale selects into one labelled row. */
-window.groupNoiseScaleControls = function groupNoiseScaleControls() {
+// Controls that go together sit side by side in a titled block (a shader-panel
+// drawer), placed where the block's first control was. Called once the panel
+// is built (src/index.js). Palette rows stay in the palette creator fieldset.
+const PARAM_GROUPS = [
+	{title: "Particles", ids: ["param-exposure", "param-population", "param-particle-size"]},
+	{title: "Speed", ids: ["param-horizontal-speed", "param-vertical-speed"]},
+	{title: "Line pattern thickness", ids: ["param-horizontal-zigzag", "param-vertical-zigzag"]},
+	{title: "Line pattern intensity", ids: ["param-horizontal-pattern-intensity", "param-vertical-pattern-intensity"]},
+	{title: "Flow strength", ids: ["param-inner-flow", "param-outer-flow"]},
+	{title: "Flow shape", ids: ["param-swirl-index", "param-octave-level"]},
+	{title: "Noise scale", ids: ["param-noise-scale-1", "param-noise-scale-2", "param-noise-scale-3", "param-noise-scale-4"], compact: true},
+	{title: "Output", ids: ["param-dpi", "param-external-frame"]},
+];
+
+window.groupParamControls = function groupParamControls() {
 	const form = document.querySelector(".controls-form");
-	if (!form || form.querySelector(".noise-scale-group")) return;
+	if (!form || form.querySelector(".param-group")) return;
 
-	const rows = ["param-noise-scale-1", "param-noise-scale-2", "param-noise-scale-3", "param-noise-scale-4"]
-		.map((id) => document.getElementById(id)?.closest(".select-row"))
-		.filter(Boolean);
+	// Same markup as a shader panel drawer: <details> + summary + body
+	for (const def of PARAM_GROUPS) {
+		const rows = def.ids.map((id) => document.getElementById(id)?.closest(".select-row")).filter(Boolean);
+		if (rows.length === 0) continue;
 
-	if (rows.length !== 4) return;
+		const group = document.createElement("details");
+		group.className = "shader-effects-panel__drawer param-group" + (def.compact ? " param-group--compact" : "");
+		// Closed: one block open at a time (accordion, sketch.js)
+		group.open = false;
 
-	const group = document.createElement("div");
-	group.className = "noise-scale-group";
+		const summary = document.createElement("summary");
+		summary.className = "shader-effects-panel__summary";
+		const name = document.createElement("span");
+		name.className = "shader-effects-panel__name";
+		name.textContent = def.title;
+		summary.appendChild(name);
 
-	const title = document.createElement("div");
-	title.className = "noise-scale-group__title";
-	title.textContent = "Noise scale";
+		const controls = document.createElement("div");
+		controls.className = "shader-effects-panel__body param-group__controls";
+		controls.style.setProperty("--param-group-cols", String(rows.length));
 
-	const controls = document.createElement("div");
-	controls.className = "noise-scale-group__controls";
-
-	group.append(title, controls);
-	form.insertBefore(group, rows[0]);
-	rows.forEach((row) => controls.appendChild(row));
+		group.append(summary, controls);
+		rows[0].before(group);
+		rows.forEach((row) => controls.appendChild(row));
+	}
 };
 
 const CURRENT_PARAMS = window.PARAMS_UI?.resolved ?? {};
