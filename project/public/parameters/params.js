@@ -28,6 +28,10 @@ window.PARAMS_UI = window.PARAMS_UI ?? {
 		edgeSoftness: ["config", "hard", "crisp", "soft", "smooth", "melted"],
 		zzRules: ["config", "half", "sym", "cross", "abs", "raw"],
 		outerFlowLevels: ["low", "standard", "medium", "high"],
+		// UV_MODES (mover.js): how un/vn are mapped onto the bounds → u, v
+		uvModes: ["config", "introverted", "extroverted", "equilibrium"],
+		// uv.inner: dead zone around 0 of the map() input (absolute value, < span)
+		uvInners: ["config", 0.000001, 0.0001, 0.001, 0.01, 0.1, 0.5],
 		horizontalPatternIntensities: ["low", "normal", "high", "intense", "extreme"],
 		verticalPatternIntensities: ["low", "normal", "high", "intense", "extreme"],
 		octaveLevels: ["config", 1, 2, 3, 4, 5],
@@ -87,6 +91,8 @@ window.PARAMS_UI = window.PARAMS_UI ?? {
 		edgeSoftness: "config",
 		zzRule: "config",
 		outerFlowLevel: "standard",
+		uvMode: "config",
+		uvInner: "config",
 		horizontalPatternIntensity: "normal",
 		verticalPatternIntensity: "normal",
 		octaveLevel: "config",
@@ -111,29 +117,31 @@ window.PARAMS_UI = window.PARAMS_UI ?? {
 		{key: "paletteName", id: "param-palette", label: "Palette", optionsKey: "palettes", kind: "palette"},
 		{key: "paletteDirection", id: "param-palette-direction", label: "Direction", optionsKey: "paletteDirections"},
 		{key: "reentry", id: "param-reentry", label: "Mode", optionsKey: "reentryModes", format: (mode) => (mode === "degrade" ? "dégradé" : mode)},
-		{key: "lineThickness", id: "param-line-thickness", label: "Line thickness", optionsKey: "lineThicknesses", format: (k) => (k === "config" ? k : presetLabel(k, `×${window.PARAMS_UI.maps.lineThickness[k]}`))},
+		{key: "lineThickness", id: "param-line-thickness", label: "Line thickness", optionsKey: "lineThicknesses", manual: "× band", format: (k) => (k === "config" ? k : presetLabel(k, `×${window.PARAMS_UI.maps.lineThickness[k]}`))},
 		{key: "gradientWidth", id: "param-gradient-width", label: "Gradient width", optionsKey: "gradientWidths", format: (k) => (k === "config" ? k : presetLabel(k, window.PARAMS_UI.maps.gradientWidth[k].join("–")))},
 		{key: "startFrame", id: "param-start-frame", label: "Start frame", optionsKey: "startFrames"},
-		{key: "exposure", id: "param-exposure", label: "Exposure (frames)", optionsKey: "exposures"},
-		{key: "population", id: "param-population", label: "Population", optionsKey: "populations", format: "compactNumber"},
-		{key: "particleSize", id: "param-particle-size", label: "Size", optionsKey: "particleSizes"},
-		{key: "horizontalSpeed", id: "param-horizontal-speed", label: "Horizontal", optionsKey: "horizontalSpeeds", format: "camelToWords"},
-		{key: "verticalSpeed", id: "param-vertical-speed", label: "Vertical", optionsKey: "verticalSpeeds", format: "camelToWords"},
-		{key: "horizontalZigzag", id: "param-horizontal-zigzag", label: "Horizontal", optionsKey: "zigzag"},
-		{key: "verticalZigzag", id: "param-vertical-zigzag", label: "Vertical", optionsKey: "zigzag"},
-		{key: "horizontalPatternIntensity", id: "param-horizontal-pattern-intensity", label: "Horizontal", optionsKey: "horizontalPatternIntensities"},
-		{key: "verticalPatternIntensity", id: "param-vertical-pattern-intensity", label: "Vertical", optionsKey: "verticalPatternIntensities"},
+		{key: "exposure", id: "param-exposure", label: "Exposure (frames)", optionsKey: "exposures", manual: "frames"},
+		{key: "population", id: "param-population", label: "Population", optionsKey: "populations", manual: "particles", format: "compactNumber"},
+		{key: "particleSize", id: "param-particle-size", label: "Size", optionsKey: "particleSizes", manual: "size"},
+		{key: "horizontalSpeed", id: "param-horizontal-speed", label: "Horizontal", optionsKey: "horizontalSpeeds", manual: "× xDiv", format: "camelToWords"},
+		{key: "verticalSpeed", id: "param-vertical-speed", label: "Vertical", optionsKey: "verticalSpeeds", manual: "× yDiv", format: "camelToWords"},
+		{key: "horizontalZigzag", id: "param-horizontal-zigzag", label: "Horizontal", optionsKey: "zigzag", manual: "× ku"},
+		{key: "verticalZigzag", id: "param-vertical-zigzag", label: "Vertical", optionsKey: "zigzag", manual: "× kv"},
+		{key: "horizontalPatternIntensity", id: "param-horizontal-pattern-intensity", label: "Horizontal", optionsKey: "horizontalPatternIntensities", manual: "÷ mapRange"},
+		{key: "verticalPatternIntensity", id: "param-vertical-pattern-intensity", label: "Vertical", optionsKey: "verticalPatternIntensities", manual: "÷ mapRange"},
 		{key: "zzRule", id: "param-zz-rule", label: "Rule", optionsKey: "zzRules"},
 		{key: "flowMode", id: "param-flow-mode", label: "Mode", optionsKey: "flowModes"},
-		{key: "outerFlowLevel", id: "param-outer-flow", label: "Span", optionsKey: "outerFlowLevels"},
-		{key: "edgeSoftness", id: "param-edge-softness", label: "Edge softness", optionsKey: "edgeSoftness", format: (k) => (k === "config" ? k : presetLabel(k, `×${window.PARAMS_UI.maps.edgeSoftness[k]}`))},
-		{key: "swirlIndex", id: "param-swirl-index", label: "Swirl", optionsKey: "swirlIndex"},
-		{key: "octaveLevel", id: "param-octave-level", label: "Octave", optionsKey: "octaveLevels"},
-		{key: "noiseScale1", id: "param-noise-scale-1", label: "1", optionsKey: "noiseScale"},
-		{key: "noiseScale2", id: "param-noise-scale-2", label: "2", optionsKey: "noiseScale"},
-		{key: "noiseScale3", id: "param-noise-scale-3", label: "3", optionsKey: "noiseScale"},
-		{key: "noiseScale4", id: "param-noise-scale-4", label: "4", optionsKey: "noiseScale"},
-		{key: "printDPI", id: "param-dpi", label: "Print DPI", optionsKey: "printDPIs"},
+		{key: "outerFlowLevel", id: "param-outer-flow", label: "Span", optionsKey: "outerFlowLevels", manual: "× span"},
+		{key: "uvMode", id: "param-uv-mode", label: "UV mode", optionsKey: "uvModes"},
+		{key: "uvInner", id: "param-uv-inner", label: "Inner", optionsKey: "uvInners", manual: "inner"},
+		{key: "edgeSoftness", id: "param-edge-softness", label: "Edge softness", optionsKey: "edgeSoftness", manual: "× input", format: (k) => (k === "config" ? k : presetLabel(k, `×${window.PARAMS_UI.maps.edgeSoftness[k]}`))},
+		{key: "swirlIndex", id: "param-swirl-index", label: "Swirl", optionsKey: "swirlIndex", manual: "+ a1/a2"},
+		{key: "octaveLevel", id: "param-octave-level", label: "Octave", optionsKey: "octaveLevels", manual: "octaves"},
+		{key: "noiseScale1", id: "param-noise-scale-1", label: "1", optionsKey: "noiseScale", manual: "×"},
+		{key: "noiseScale2", id: "param-noise-scale-2", label: "2", optionsKey: "noiseScale", manual: "×"},
+		{key: "noiseScale3", id: "param-noise-scale-3", label: "3", optionsKey: "noiseScale", manual: "×"},
+		{key: "noiseScale4", id: "param-noise-scale-4", label: "4", optionsKey: "noiseScale", manual: "×"},
+		{key: "printDPI", id: "param-dpi", label: "Print DPI", optionsKey: "printDPIs", manual: "density"},
 		{key: "externalFrame", id: "param-external-frame", label: "External frame", optionsKey: "externalFrame"},
 		{key: "presentation", id: "param-presentation", label: "Presentation mode", optionsKey: "presentations", kind: "presentation"},
 	],
@@ -154,6 +162,12 @@ function choiceOverride(value, fallback) {
 	return value && value !== "config" ? value : fallback;
 }
 
+// Preset key → its map value; a number (manual panel value) is used as is
+function lookup(map, value, fallback) {
+	if (typeof value === "number") return Number.isFinite(value) ? value : fallback;
+	return map[value] ?? fallback;
+}
+
 function configOverride(value, fallback) {
 	const num = Number(value);
 	return value === "config" || !Number.isFinite(num) ? fallback : num;
@@ -170,7 +184,7 @@ function presetLabel(key, value) {
 // or a dégradé that shrinks), else the mode's default (0.0075 line / OG band).
 function resolveReentryBand(current, maps, base, reentry) {
 	if (current.reentry === "ligne") {
-		const k = maps.lineThickness[current.lineThickness] ?? 1;
+		const k = lookup(maps.lineThickness, current.lineThickness, 1);
 		const band = reentry.wrap.reentry;
 		return Array.isArray(band) ? band.map((r) => r * k) : band * k;
 	}
@@ -185,14 +199,14 @@ const ACTIVE_CONFIG = {};
 
 function resolveActiveConfig(current, maps) {
 	const base = LIGNIS_CONFIGS[current.config] ?? LIGNIS_CONFIGS[DEFAULT_CONFIG_ID];
-	const speedX = maps.speed[current.horizontalSpeed] ?? 1;
-	const speedY = maps.speed[current.verticalSpeed] ?? 1;
-	const swirl = maps.swirl[current.swirlIndex] ?? 0;
-	const intensityU = maps.patternIntensity[current.horizontalPatternIntensity] ?? 1;
-	const intensityV = maps.patternIntensity[current.verticalPatternIntensity] ?? 1;
-	const zigzagU = maps.zigzag[current.horizontalZigzag] ?? 1;
-	const zigzagV = maps.zigzag[current.verticalZigzag] ?? 1;
-	const noiseScales = [current.noiseScale1, current.noiseScale2, current.noiseScale3, current.noiseScale4].map((level) => maps.noiseScale[level] ?? 1);
+	const speedX = lookup(maps.speed, current.horizontalSpeed, 1);
+	const speedY = lookup(maps.speed, current.verticalSpeed, 1);
+	const swirl = lookup(maps.swirl, current.swirlIndex, 0);
+	const intensityU = lookup(maps.patternIntensity, current.horizontalPatternIntensity, 1);
+	const intensityV = lookup(maps.patternIntensity, current.verticalPatternIntensity, 1);
+	const zigzagU = lookup(maps.zigzag, current.horizontalZigzag, 1);
+	const zigzagV = lookup(maps.zigzag, current.verticalZigzag, 1);
+	const noiseScales = [current.noiseScale1, current.noiseScale2, current.noiseScale3, current.noiseScale4].map((level) => lookup(maps.noiseScale, level, 1));
 	// dégradé = OG re-entry: wide band [0.025, 0.08] that shrinks over the frames.
 	// ligne = a thin fixed band: the config's own when it already is one (legacy,
 	// Equilibrium, Gridfall…), else the line from before the dégradé commit
@@ -211,9 +225,13 @@ function resolveActiveConfig(current, maps) {
 		bounds: {
 			// Octave also drives the bounds noise: that is where extra octaves show
 			octave: configOverride(current.octaveLevel, base.bounds.octave),
-			input: base.bounds.input * (maps.edgeSoftness[current.edgeSoftness] ?? 1),
+			input: base.bounds.input * lookup(maps.edgeSoftness, current.edgeSoftness, 1),
 		},
-		uv: {span: base.uv.span * (maps.outerFlow[current.outerFlowLevel] ?? 1)},
+		uv: {
+			mode: choiceOverride(current.uvMode, base.uv.mode),
+			inner: configOverride(current.uvInner, base.uv.inner),
+			span: base.uv.span * lookup(maps.outerFlow, current.outerFlowLevel, 1),
+		},
 		zz: {
 			rule: choiceOverride(current.zzRule, base.zz.rule),
 			ku: base.zz.ku * zigzagU,
@@ -263,7 +281,8 @@ const PARAM_GROUPS = [
 	{title: "Speed", ids: ["param-horizontal-speed", "param-vertical-speed"]},
 	{title: "Line pattern thickness", ids: ["param-horizontal-zigzag", "param-vertical-zigzag"]},
 	{title: "Line pattern intensity", ids: ["param-zz-rule", "param-horizontal-pattern-intensity", "param-vertical-pattern-intensity"]},
-	{title: "Flow field", ids: ["param-flow-mode", "param-outer-flow", "param-edge-softness"]},
+	{title: "Flow field", ids: ["param-flow-mode", "param-edge-softness"]},
+	{title: "UV mapping", ids: ["param-uv-mode", "param-outer-flow", "param-uv-inner"]},
 	{title: "Flow shape", ids: ["param-swirl-index", "param-octave-level"]},
 	{title: "Noise scale", ids: ["param-noise-scale-1", "param-noise-scale-2", "param-noise-scale-3", "param-noise-scale-4"], compact: true},
 	{title: "Output", ids: ["param-dpi", "param-external-frame"]},
@@ -303,13 +322,53 @@ window.groupParamControls = function groupParamControls() {
 	document.getElementById("param-reentry")?.addEventListener("change", syncReentryControls);
 	window.addEventListener("render:started", syncReentryControls); // after Apply / JSON import
 	syncReentryControls();
+
+	// "config" options show the selected config's own value (before Apply too)
+	form.addEventListener("change", (e) => {
+		if (e.target?.id === "param-config") syncConfigLabels();
+	});
+	window.addEventListener("render:started", syncConfigLabels);
+	syncConfigLabels();
 };
+
+// What "config" stands for, per control, for a given config
+const CONFIG_VALUES = {
+	// ligne band: the config's own fixed line, else the 0.0075 line (resolveActiveConfig)
+	lineThickness: (base) => (base.motion.reentryDecay ? LIGNIS_CONFIGS.larger : base).wrap.reentry,
+	gradientWidth: (base) => (base.motion.reentryDecay ? base.wrap.reentry : window.PARAMS_UI.maps.gradientWidth.normal),
+	exposure: (base) => base.render.maxFrames,
+	population: (base) => compactLabel(base.render.particleNum),
+	particleSize: (base) => base.render.particleSize,
+	flowMode: (base) => base.flow.mode,
+	edgeSoftness: (base) => `input ${base.bounds.input}`,
+	zzRule: (base) => base.zz.rule,
+	uvMode: (base) => base.uv.mode,
+	uvInner: (base) => base.uv.inner,
+	octaveLevel: (base) => (base.flow.octave === base.bounds.octave ? base.flow.octave : `${base.flow.octave}/${base.bounds.octave}`),
+};
+
+function compactLabel(n) {
+	return window.ParamsPanel?.FORMATTERS?.compactNumber ? window.ParamsPanel.FORMATTERS.compactNumber(n) : n;
+}
+
+function syncConfigLabels() {
+	const configId = document.getElementById("param-config")?.value ?? window.PARAMS_UI.current.config;
+	const base = LIGNIS_CONFIGS[configId] ?? LIGNIS_CONFIGS[DEFAULT_CONFIG_ID];
+	for (const def of window.PARAMS_UI.ui) {
+		const valueOf = CONFIG_VALUES[def.key];
+		const option = valueOf && document.getElementById(def.id)?.querySelector('option[value="config"]');
+		if (!option) continue;
+		const value = valueOf(base);
+		option.textContent = `config (${Array.isArray(value) ? value.join("–") : value})`;
+	}
+}
 
 function syncReentryControls() {
 	const ligne = document.getElementById("param-reentry")?.value === "ligne";
 	const line = document.getElementById("param-line-thickness");
 	const gradient = document.getElementById("param-gradient-width");
 	if (line) line.disabled = !ligne;
+	if (line?.manualField) line.manualField.disabled = !ligne;
 	if (gradient) gradient.disabled = ligne;
 }
 
