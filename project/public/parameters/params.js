@@ -39,6 +39,8 @@ window.PARAMS_UI = window.PARAMS_UI ?? {
 		exposures: ["config", 5, 10, 15, 20, 25, 30, 35],
 		presentations: ["off", "on", "horizontal"],
 		externalFrame: ["on", "off"],
+		// off = raw drawing while the piece renders, shaders once it is complete
+		shadersWhileRendering: ["on", "off"],
 		swirlIndex: ["none", "low", "medium", "high", "veryHigh", "extreme"],
 		zigzag: ["hairline", "fine", "normal", "large", "XL"],
 		noiseScale: ["low", "medium", "high", "intense", "extreme"],
@@ -102,6 +104,7 @@ window.PARAMS_UI = window.PARAMS_UI ?? {
 		exposure: "config",
 		presentation: "off",
 		externalFrame: "off",
+		shadersWhileRendering: "on",
 		swirlIndex: "none",
 		horizontalZigzag: "normal",
 		verticalZigzag: "normal",
@@ -143,6 +146,7 @@ window.PARAMS_UI = window.PARAMS_UI ?? {
 		{key: "noiseScale4", id: "param-noise-scale-4", label: "4", optionsKey: "noiseScale", manual: "×"},
 		{key: "printDPI", id: "param-dpi", label: "Print DPI", optionsKey: "printDPIs", manual: "density"},
 		{key: "externalFrame", id: "param-external-frame", label: "External frame", optionsKey: "externalFrame"},
+		{key: "shadersWhileRendering", id: "param-shaders-while-rendering", label: "Live shaders", optionsKey: "shadersWhileRendering"},
 		{key: "presentation", id: "param-presentation", label: "Presentation mode", optionsKey: "presentations", kind: "presentation"},
 	],
 
@@ -265,6 +269,7 @@ window.resolveParams = function resolveParams() {
 		printDPI: configOverride(current.printDPI, 2),
 		presentation: current.presentation,
 		showExternalFrame: current.externalFrame === "on",
+		shadersWhileRendering: current.shadersWhileRendering !== "off",
 	});
 	resolveActiveConfig(current, maps);
 };
@@ -285,7 +290,7 @@ const PARAM_GROUPS = [
 	{title: "UV mapping", ids: ["param-uv-mode", "param-outer-flow", "param-uv-inner"]},
 	{title: "Flow shape", ids: ["param-swirl-index", "param-octave-level"]},
 	{title: "Noise scale", ids: ["param-noise-scale-1", "param-noise-scale-2", "param-noise-scale-3", "param-noise-scale-4"], compact: true},
-	{title: "Output", ids: ["param-dpi", "param-external-frame"]},
+	{title: "Output", ids: ["param-dpi", "param-external-frame", "param-shaders-while-rendering"]},
 ];
 
 window.groupParamControls = function groupParamControls() {
@@ -322,6 +327,11 @@ window.groupParamControls = function groupParamControls() {
 	document.getElementById("param-reentry")?.addEventListener("change", syncReentryControls);
 	window.addEventListener("render:started", syncReentryControls); // after Apply / JSON import
 	syncReentryControls();
+
+	// Display only: also takes effect right away, without restarting the render
+	document.getElementById("param-shaders-while-rendering")?.addEventListener("change", (e) => {
+		if (typeof shaderEffects !== "undefined") shaderEffects.setApplyDuringSketch(e.target.value !== "off");
+	});
 
 	// "config" options show the selected config's own value (before Apply too)
 	form.addEventListener("change", (e) => {

@@ -48,10 +48,16 @@ let maxFrames = 25;
 let particleNum = 500000;
 let cycle = computeCycle(maxFrames, particleNum);
 
+// Original batch size (1150 batches at 500k). It decides where the render stops, so
+// changing it changes the image: speed goes through BATCHES_PER_FRAME instead.
 function computeCycle(frames, population) {
 	const divisor = Math.max(1, Math.round(1150 * Math.pow(population / 500000, 1.25)));
 	return parseInt((frames * population) / divisor);
 }
+
+// Original batches drawn per screen frame. Above 2 the screen refresh is no longer the
+// limit: 4 only made "og" choppier, not faster (M1 Max, 60 Hz).
+const BATCHES_PER_FRAME = 2;
 
 // Debug flags
 let debugBounds = false;
@@ -527,22 +533,33 @@ function applyRenderSettings() {
 }
 
 function startSketchAnimation() {
+	startMovers();
+	if (shadersEnabled()) shaderEffects.setApplyDuringSketch(CURRENT_PARAMS.shadersWhileRendering !== false);
 	window.dispatchEvent(new CustomEvent("render:started"));
+
+	// The generator only checks for the end between batches, so it runs slightly past
+	// maxFrames. Stop where the original batch size did, whatever BATCHES_PER_FRAME is.
+	// (It yields after 1 + n * (cycleLength + 1) particles.)
+	const batch = cycle + 1;
+	const lastOperation = 1 + Math.ceil((movers.length * maxFrames - 1) / batch) * batch;
+	let operations = 0;
 
 	// Create animation generator with configuration
 	const animConfig = {
 		items: movers,
 		maxFrames: maxFrames,
 		startTime: startTime,
-		cycleLength: cycle,
+		cycleLength: batch * BATCHES_PER_FRAME - 1,
 		currentFrame: 0, // Add current frame tracking
 		renderItem: (mover, currentFrame) => {
+			if (++operations > lastOperation) return;
 			// Start frame -1 also draws the starting positions (frame 0)
 			if (currentFrame > (CURRENT_PARAMS.startFrame ?? 0)) {
 				mover.show(mainCanvas);
 			}
 		},
 		moveItem: (mover, currentFrame) => {
+			if (operations > lastOperation) return;
 			// Simple movement - no complex color calculations needed
 			mover.move(currentFrame, maxFrames);
 		},
@@ -581,6 +598,7 @@ function dispatchSwatchesReady() {
 
 function INIT(rseed, nseed) {
 	movers = [];
+	resetMovers();
 
 	// Verify that swatch palettes are available (required for this project)
 	if (!swatchesLoaded || !swatchPalette.isReady()) {
