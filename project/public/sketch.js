@@ -24,9 +24,14 @@ let cycle = computeCycle(maxFrames, particleNum);
 
 function computeCycle(frames, population) {
 	// Divisor scales with population: 1150 @ 500k, ~150 @ 100k
+	// It decides where the render stops, so changing it changes the image: speed goes
+	// through BATCHES_PER_FRAME instead.
 	const divisor = Math.max(1, Math.round(1150 * Math.pow(population / 500000, 1.25)));
 	return parseInt((frames * population) / divisor);
 }
+
+// Original batches drawn per screen frame: more = faster until the JS is the limit, but choppier
+const BATCHES_PER_FRAME = 2;
 
 // Debug flags
 let debugBounds = false;
@@ -466,7 +471,22 @@ function renderOutsideFrame() {
 	mainCanvas.rect(mainCanvas.width / 2, mainCanvas.height / 2, baseRectW, baseRectH);
 }
 
+// Chrome blends the particles batch by batch, and where a batch ends changes the final
+// pixels. Reading the canvas ends the batch, like showing it on screen does.
+let flushCtx = null;
+function flushMainCanvas() {
+	if (!flushCtx) {
+		const probe = document.createElement("canvas");
+		probe.width = probe.height = 1;
+		flushCtx = probe.getContext("2d");
+	}
+	flushCtx.drawImage(mainCanvas.elt, 0, 0, 1, 1, 0, 0, 1, 1);
+}
+
 function startSketchAnimation() {
+	startMovers();
+	if (sketchShadersEnabled()) shaderEffects.setApplyDuringSketch(CURRENT_PARAMS.shadersWhileRendering !== false);
+
 	// Notify UI that a render is starting (panel spinner, status text, etc.)
 	try {
 		window.dispatchEvent(new CustomEvent("render:started"));
@@ -474,20 +494,31 @@ function startSketchAnimation() {
 		// ignore
 	}
 
+	// The generator only checks for the end between batches, so it runs slightly past
+	// maxFrames. Stop where the original batch size did, whatever BATCHES_PER_FRAME is.
+	// (It yields after 1 + n * (cycleLength + 1) particles.)
+	const batch = cycle + 1;
+	const lastOperation = 1 + Math.ceil((movers.length * maxFrames - 1) / batch) * batch;
+	let operations = 0;
+
 	// Create animation generator with configuration
 	const animConfig = {
 		items: movers,
 		maxFrames: maxFrames,
 		startTime: startTime,
-		cycleLength: cycle,
+		cycleLength: batch * BATCHES_PER_FRAME - 1,
 		currentFrame: 0, // Add current frame tracking
 		renderItem: (mover, currentFrame) => {
+			if (++operations > lastOperation) return;
 			if (currentFrame > -1) {
 				mover.show(mainCanvas);
 			}
 		},
 		moveItem: (mover, currentFrame) => {
+			if (operations > lastOperation) return;
 			mover.move(currentFrame, maxFrames);
+			// End of an original batch in the middle of a screen frame
+			if (operations % batch === 1 && operations > 1) flushMainCanvas();
 		},
 		onComplete: () => {
 			executionTimer.stop().logElapsedTime("Sketch completed in");

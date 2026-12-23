@@ -26,6 +26,8 @@ window.PARAMS_UI = window.PARAMS_UI ?? {
 		exposures: [5, 10, 15, 20, 25, 30, 35],
 		presentations: ["off", "on", "horizontal"],
 		externalFrame: ["on", "off"],
+		// off = raw drawing while the piece renders, shaders once it is complete
+		shadersWhileRendering: ["on", "off"],
 		swirlIndex: ["none", "low", "medium", "high", "veryHigh", "extreme"],
 		zigzag: ["hairline", "fine", "normal", "large", "XL"],
 		noiseScale: ["low", "medium", "high", "intense", "extreme"],
@@ -78,6 +80,7 @@ window.PARAMS_UI = window.PARAMS_UI ?? {
 		exposure: 25,
 		presentation: "off",
 		externalFrame: "on",
+		shadersWhileRendering: "on",
 		swirlIndex: "none",
 		horizontalZigzag: "normal",
 		verticalZigzag: "normal",
@@ -224,6 +227,12 @@ window.PARAMS_UI = window.PARAMS_UI ?? {
 			optionsKey: "externalFrame",
 		},
 		{
+			key: "shadersWhileRendering",
+			id: "param-shaders-while-rendering",
+			label: "Live shaders",
+			optionsKey: "shadersWhileRendering",
+		},
+		{
 			key: "presentation",
 			id: "param-presentation",
 			label: "Presentation mode",
@@ -259,6 +268,7 @@ window.resolveParams = function resolveParams() {
 		exposure: current.exposure,
 		presentation: current.presentation,
 		showExternalFrame: current.externalFrame !== "off",
+		shadersWhileRendering: current.shadersWhileRendering !== "off",
 		swirlFactor: maps.swirl[current.swirlIndex] ?? maps.swirl.none,
 		horizontalZigzagStrength: maps.zigzag[current.horizontalZigzag] ?? maps.zigzag.normal,
 		verticalZigzagStrength: maps.zigzag[current.verticalZigzag] ?? maps.zigzag.normal,
@@ -284,7 +294,7 @@ const PARAM_GROUPS = [
 	{title: "Flow strength", ids: ["param-inner-flow", "param-outer-flow"]},
 	{title: "Flow shape", ids: ["param-swirl-index", "param-octave-level"]},
 	{title: "Noise scale", ids: ["param-noise-scale-1", "param-noise-scale-2", "param-noise-scale-3", "param-noise-scale-4"], compact: true},
-	{title: "Output", ids: ["param-dpi", "param-external-frame"]},
+	{title: "Output", ids: ["param-dpi", "param-external-frame", "param-shaders-while-rendering"]},
 ];
 
 window.groupParamControls = function groupParamControls() {
@@ -316,6 +326,11 @@ window.groupParamControls = function groupParamControls() {
 		rows[0].before(group);
 		rows.forEach((row) => controls.appendChild(row));
 	}
+
+	// Display only: also takes effect right away, without restarting the render
+	document.getElementById("param-shaders-while-rendering")?.addEventListener("change", (e) => {
+		if (typeof shaderEffects !== "undefined") shaderEffects.setApplyDuringSketch(e.target.value !== "off");
+	});
 };
 
 const CURRENT_PARAMS = window.PARAMS_UI?.resolved ?? {};
