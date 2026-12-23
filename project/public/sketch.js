@@ -532,6 +532,18 @@ function applyRenderSettings() {
 	cycle = computeCycle(maxFrames, particleNum);
 }
 
+// Chrome blends the particles batch by batch, and where a batch ends changes the final
+// pixels. Reading the canvas ends the batch, like showing it on screen does.
+let flushCtx = null;
+function flushMainCanvas() {
+	if (!flushCtx) {
+		const probe = document.createElement("canvas");
+		probe.width = probe.height = 1;
+		flushCtx = probe.getContext("2d");
+	}
+	flushCtx.drawImage(mainCanvas.elt, 0, 0, 1, 1, 0, 0, 1, 1);
+}
+
 function startSketchAnimation() {
 	startMovers();
 	if (shadersEnabled()) shaderEffects.setApplyDuringSketch(CURRENT_PARAMS.shadersWhileRendering !== false);
@@ -562,6 +574,8 @@ function startSketchAnimation() {
 			if (operations > lastOperation) return;
 			// Simple movement - no complex color calculations needed
 			mover.move(currentFrame, maxFrames);
+			// End of an original batch in the middle of a screen frame
+			if (operations % batch === 1 && operations > 1) flushMainCanvas();
 		},
 		onComplete: () => {
 			executionTimer.stop().logElapsedTime("Sketch completed in");
