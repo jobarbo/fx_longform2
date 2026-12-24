@@ -14,6 +14,10 @@ window.PARAMS_UI = window.PARAMS_UI ?? {
 	// ---- Available options (drives the UI dropdowns) ----
 	options: {
 		configs: Object.keys(LIGNIS_CONFIGS),
+		ratios: ["original", "window", "square", "5:4", "4:3", "A4", "3:2", "16:9", "2:1", "3:1"],
+		orientations: ["vertical", "horizontal"],
+		// Long edge of the exported image in pixels ("auto" = window size × Print DPI)
+		resolutions: ["auto", 2000, 3000, 4000, 5000, 6000, 8000],
 		reentryModes: ["degrade", "ligne"],
 		// Re-entry band, one control per mode (see maps.lineThickness / maps.gradientWidth)
 		lineThicknesses: ["config", "thread", "hairline", "fine", "light", "normal", "medium", "bold", "heavy", "massive"],
@@ -50,6 +54,8 @@ window.PARAMS_UI = window.PARAMS_UI ?? {
 
 	// ---- Lookup maps (enum → multiplier) ----
 	maps: {
+		// Long edge ÷ short edge (original = CANVAS_CONFIG.ARTWORK_RATIO, sketch.js)
+		ratio: {square: 1, "5:4": 5 / 4, "4:3": 4 / 3, A4: Math.SQRT2, "3:2": 3 / 2, "16:9": 16 / 9, "2:1": 2, "3:1": 3},
 		// Added to flow.a1/a2 (domain-warp strength). The warp noise moves points by
 		// ±0.5·a px over a ~500 px wavelength, so it needs hundreds to show.
 		swirl: {none: 0, low: 25, medium: 75, high: 150, veryHigh: 300, extreme: 600},
@@ -81,6 +87,9 @@ window.PARAMS_UI = window.PARAMS_UI ?? {
 	// ---- Current selections (string keys or plain numbers) ----
 	current: {
 		config: DEFAULT_CONFIG_ID,
+		ratio: "original",
+		orientation: "vertical",
+		resolution: "auto",
 		reentry: "degrade",
 		lineThickness: "config",
 		gradientWidth: "config",
@@ -117,6 +126,9 @@ window.PARAMS_UI = window.PARAMS_UI ?? {
 	// ---- UI metadata (drives ParamsPanel control generation) ----
 	ui: [
 		{key: "config", id: "param-config", label: "Config", optionsKey: "configs", format: (id) => configLabel(id)},
+		{key: "ratio", id: "param-ratio", label: "Ratio", optionsKey: "ratios", manual: "long ÷ short", format: (k) => (k === "window" ? "browser window" : k)},
+		{key: "orientation", id: "param-orientation", label: "Orientation", optionsKey: "orientations"},
+		{key: "resolution", id: "param-resolution", label: "Long edge (px)", optionsKey: "resolutions", manual: "pixels"},
 		{key: "paletteName", id: "param-palette", label: "Palette", optionsKey: "palettes", kind: "palette"},
 		{key: "paletteDirection", id: "param-palette-direction", label: "Direction", optionsKey: "paletteDirections"},
 		{key: "reentry", id: "param-reentry", label: "Mode", optionsKey: "reentryModes", format: (mode) => (mode === "degrade" ? "dégradé" : mode)},
@@ -258,10 +270,27 @@ function resolveActiveConfig(current, maps) {
 	Object.assign(ACTIVE_CONFIG, resolved, {id: LIGNIS_CONFIGS[current.config] ? current.config : DEFAULT_CONFIG_ID});
 }
 
+// Long ÷ short edge, "window" = the browser window's shape, or null = the artwork's original ratio
+function resolveRatio(value, maps) {
+	if (value === "window") return value;
+	const r = lookup(maps.ratio, value, null);
+	if (!(r > 0)) return null;
+	return Math.min(Math.max(r, 1 / r), 10);
+}
+
+// Long edge in pixels, or null = Print DPI
+function resolveResolution(value) {
+	const px = Number(value);
+	return px > 0 ? Math.max(200, Math.round(px)) : null;
+}
+
 window.resolveParams = function resolveParams() {
 	const {current, maps} = window.PARAMS_UI;
 	Object.assign(window.PARAMS_UI.resolved, {
 		config: current.config,
+		ratio: resolveRatio(current.ratio, maps),
+		orientation: current.orientation === "horizontal" ? "horizontal" : "vertical",
+		resolution: resolveResolution(current.resolution),
 		reentry: current.reentry,
 		startFrame: current.startFrame === -1 ? -1 : 0,
 		paletteName: current.paletteName,
@@ -279,6 +308,7 @@ window.resolveParams();
 // Controls that go together sit side by side in a titled block, placed where
 // the block's first control was. Called once the panel is built (src/index.js).
 const PARAM_GROUPS = [
+	{title: "Format", ids: ["param-ratio", "param-orientation", "param-resolution", "param-dpi"], columns: 2},
 	{title: "Palette", ids: ["param-palette", "param-palette-direction"]},
 	{title: "Re-entry (ligne / dégradé)", ids: ["param-reentry", "param-line-thickness", "param-gradient-width"]},
 	{title: "Frames", ids: ["param-start-frame", "param-exposure"]},
@@ -290,7 +320,7 @@ const PARAM_GROUPS = [
 	{title: "UV mapping", ids: ["param-uv-mode", "param-outer-flow", "param-uv-inner"]},
 	{title: "Flow shape", ids: ["param-swirl-index", "param-octave-level"]},
 	{title: "Noise scale", ids: ["param-noise-scale-1", "param-noise-scale-2", "param-noise-scale-3", "param-noise-scale-4"], compact: true},
-	{title: "Output", ids: ["param-dpi", "param-external-frame", "param-shaders-while-rendering"]},
+	{title: "Output", ids: ["param-external-frame", "param-shaders-while-rendering"]},
 ];
 
 window.groupParamControls = function groupParamControls() {
@@ -316,7 +346,7 @@ window.groupParamControls = function groupParamControls() {
 
 		const controls = document.createElement("div");
 		controls.className = "shader-effects-panel__body param-group__controls";
-		controls.style.setProperty("--param-group-cols", String(rows.length));
+		controls.style.setProperty("--param-group-cols", String(def.columns ?? rows.length));
 
 		group.append(summary, controls);
 		rows[0].before(group);
@@ -327,6 +357,8 @@ window.groupParamControls = function groupParamControls() {
 	document.getElementById("param-reentry")?.addEventListener("change", syncReentryControls);
 	window.addEventListener("render:started", syncReentryControls); // after Apply / JSON import
 	syncReentryControls();
+
+	setupFormatControls();
 
 	// Display only: also takes effect right away, without restarting the render
 	document.getElementById("param-shaders-while-rendering")?.addEventListener("change", (e) => {
@@ -340,6 +372,41 @@ window.groupParamControls = function groupParamControls() {
 	window.addEventListener("render:started", syncConfigLabels);
 	syncConfigLabels();
 };
+
+// Output size under the Format controls, updated before Apply too
+function setupFormatControls() {
+	const ids = ["param-ratio", "param-orientation", "param-resolution", "param-dpi"];
+	const [ratio, orientation, resolution, dpi] = ids.map((id) => document.getElementById(id));
+	const body = ratio?.closest(".param-group__controls");
+	if (!body || typeof getOutputSize !== "function") return;
+
+	const info = document.createElement("div");
+	info.className = "param-group__info";
+	body.appendChild(info);
+
+	const read = (select) => (select.value === "__manual__" ? Number(select.manualField.value.trim().replace(",", ".")) : select.value);
+	const sync = () => {
+		const target = resolveResolution(read(resolution));
+		const size = getOutputSize({
+			ratio: resolveRatio(read(ratio), window.PARAMS_UI.maps),
+			orientation: orientation.value,
+			resolution: target,
+			printDPI: configOverride(read(dpi), 2),
+		});
+		const limited = target && Math.max(size.width, size.height) < target;
+		info.textContent = `${size.width} × ${size.height} px${limited ? " (maximum for this window)" : ""}`;
+		// The window gives its own orientation
+		orientation.disabled = ratio.value === "window";
+		// A fixed long edge replaces Print DPI
+		dpi.disabled = !!target;
+		if (dpi.manualField) dpi.manualField.disabled = !!target;
+	};
+	body.addEventListener("input", sync);
+	body.addEventListener("change", sync);
+	window.addEventListener("render:started", sync); // after Apply / JSON import
+	window.addEventListener("resize", sync);
+	sync();
+}
 
 // What "config" stands for, per control, for a given config
 const CONFIG_VALUES = {

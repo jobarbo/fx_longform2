@@ -75,17 +75,36 @@ let ARTWORK_RATIO = CANVAS_CONFIG.ARTWORK_RATIO;
 
 // Calculated dimensions (set in setup())
 let DIM; // Canvas dimension (min of canvas width/height)
+let ORIGINAL_DIM; // DIM in the original format
 let MULTIPLIER; // Scaling factor based on screen size
 let CONFIG_MULTIPLIER = 1; // MULTIPLIER of the active config's layout
 let W = window.innerWidth; // Window width
 let H = window.innerHeight; // Window height
+// Window size at load (set in setup()): Apply keeps it, so only the Format controls
+// change the canvas
+let viewportDim = Math.min(W, H);
+const MAX_PIXEL_DENSITY = 8; // shaderPipeline.js clamps its buffers there
+const MAX_CANVAS_AREA = 5760 * 5760; // Chrome silently shrinks a WebGL canvas above this
 
-function getPixelDensity() {
+function getPixelDensity(format = CURRENT_PARAMS) {
 	const isMobile = typeof isSafariMobile === "function" && isSafariMobile();
-	return isMobile ? CANVAS_CONFIG.PIXEL_DENSITY_MOBILE : (CURRENT_PARAMS.printDPI ?? CANVAS_CONFIG.PIXEL_DENSITY);
+	if (isMobile) return CANVAS_CONFIG.PIXEL_DENSITY_MOBILE;
+	if (format.resolution) {
+		const {width: w, height: h} = getCanvasDimensions(format);
+		// The canvas truncates to whole pixels: the margin avoids landing on 3999
+		return Math.min((format.resolution + 0.001) / Math.max(w, h), Math.sqrt(MAX_CANVAS_AREA / (w * h)), MAX_PIXEL_DENSITY);
+	}
+	return format.printDPI ?? CANVAS_CONFIG.PIXEL_DENSITY;
 }
 
-function getCanvasDimensions() {
+// Exported image, in pixels
+function getOutputSize(format = CURRENT_PARAMS) {
+	const {width: w, height: h} = getCanvasDimensions(format);
+	const density = getPixelDensity(format);
+	return {width: Math.floor(w * density), height: Math.floor(h * density)};
+}
+
+function getCanvasDimensions({ratio, orientation} = CURRENT_PARAMS) {
 	if (CANVAS_CONFIG.FORCE_SIZE) {
 		return {
 			width: CANVAS_CONFIG.FIXED_WIDTH,
@@ -93,10 +112,16 @@ function getCanvasDimensions() {
 		};
 	}
 
-	const viewportDim = min(windowWidth, windowHeight);
+	// Shape of the browser window, read at load and on each Apply
+	if (ratio === "window") {
+		const aspect = window.innerWidth / window.innerHeight || 1;
+		orientation = aspect < 1 ? "vertical" : "horizontal";
+		ratio = Math.max(aspect, 1 / aspect);
+	}
+
 	const layout = {
-		orientation: CANVAS_CONFIG.ORIENTATION === "vertical" ? "vertical" : "horizontal",
-		ratio: Math.max(Number(CANVAS_CONFIG.ARTWORK_RATIO) || 1, 0.01),
+		orientation: orientation ?? CANVAS_CONFIG.ORIENTATION,
+		ratio: ratio ?? Math.max(Number(CANVAS_CONFIG.ARTWORK_RATIO) || 1, 0.01),
 		baseSize: CANVAS_CONFIG.BASE_WIDTH,
 	};
 
@@ -166,10 +191,31 @@ function updateLayoutMetrics(canvasW, canvasH) {
 	ARTWORK_RATIO = canvasH / canvasW; // Mover legacy Y correction
 	ARTWORK_CANVAS_WIDTH = canvasW;
 	ARTWORK_CANVAS_HEIGHT = canvasH;
-	const baseHeight = CANVAS_CONFIG.BASE_WIDTH * ARTWORK_ASPECT;
-	const defaultSize = min(CANVAS_CONFIG.BASE_WIDTH, baseHeight);
 	DIM = min(canvasW, canvasH);
-	MULTIPLIER = DIM / defaultSize;
+	// Every format has the same area, so the pattern and particles keep the scale they
+	// have in the original format
+	const original = getCanvasDimensions({ratio: null, orientation: CANVAS_CONFIG.ORIENTATION});
+	const baseHeight = CANVAS_CONFIG.BASE_WIDTH * (original.width / original.height);
+	const defaultSize = min(CANVAS_CONFIG.BASE_WIDTH, baseHeight);
+	ORIGINAL_DIM = min(original.width, original.height);
+	MULTIPLIER = ORIGINAL_DIM / defaultSize;
+}
+
+// Show the whole artwork: the shader panel's framing (saved in this browser) is made for
+// the original ratio and would crop the others
+function showWholeArtwork() {
+	if (shadersEnabled()) shaderEffects.setRenderRatio({fitCanvas: true});
+}
+
+// Apply: resize the canvases if the Format controls changed the artwork's shape
+function updateCanvasFormat() {
+	const {width: canvasW, height: canvasH} = getCanvasDimensions();
+	if (canvasW === ARTWORK_CANVAS_WIDTH && canvasH === ARTWORK_CANVAS_HEIGHT) return;
+	updateLayoutMetrics(canvasW, canvasH);
+	mainCanvas.resizeCanvas(canvasW, canvasH, true);
+	resizeCanvas(canvasW, canvasH, true);
+	showWholeArtwork();
+	fitDisplayToViewport();
 }
 
 // ============================================================================
@@ -250,6 +296,8 @@ async function setup() {
 		throw error; // Stop execution if swatch palettes can't be loaded
 	}
 
+	viewportDim = min(windowWidth, windowHeight);
+
 	// Shared density for p5 / shader canvas / pipeline (!>4–5 can leave dead space on PNG export)
 	pixel_density = getPixelDensity();
 
@@ -259,7 +307,7 @@ async function setup() {
 	console.log(
 		MULTIPLIER,
 		`canvas ${Math.round(canvasW)}×${Math.round(canvasH)}` +
-			(CANVAS_CONFIG.FORCE_SIZE ? ` (forced ${CANVAS_CONFIG.FIXED_WIDTH}×${CANVAS_CONFIG.FIXED_HEIGHT})` : ` (${CANVAS_CONFIG.ORIENTATION} ${CANVAS_CONFIG.ARTWORK_RATIO}:1)`),
+			(CANVAS_CONFIG.FORCE_SIZE ? ` (forced ${CANVAS_CONFIG.FIXED_WIDTH}×${CANVAS_CONFIG.FIXED_HEIGHT})` : ` (${CURRENT_PARAMS.orientation} ${CURRENT_PARAMS.ratio ?? CANVAS_CONFIG.ARTWORK_RATIO}:1)`),
 	);
 
 	// Create main canvas for the artwork (will also handle debug overlays)
@@ -284,6 +332,8 @@ async function setup() {
 				shaderEffects.setRenderRatio(resolveShaderRender());
 				shaderEffects.setAnimationSpeed(CANVAS_CONFIG.SHADER_ANIMATION_SPEED);
 			}
+
+			if (CURRENT_PARAMS.ratio || CURRENT_PARAMS.orientation !== CANVAS_CONFIG.ORIENTATION) showWholeArtwork();
 
 			// Initialize shader effects system
 			shaderEffects.setup(width, height, mainCanvas, shaderCanvas, pixel_density);
@@ -691,7 +741,7 @@ function INIT(rseed, nseed) {
 	const cfg = ACTIVE_CONFIG;
 	console.log(`[config] ${configLabel(cfg.id)} (${cfg.commit}) · palette ${currentPaletteName}`);
 
-	CONFIG_MULTIPLIER = cfg.render.sizeRef ? min(width, height) / cfg.render.sizeRef : MULTIPLIER;
+	CONFIG_MULTIPLIER = cfg.render.sizeRef ? ((min(width, height) / DIM) * ORIGINAL_DIM) / cfg.render.sizeRef : MULTIPLIER;
 
 	// Scale noise values based on MULTIPLIER
 	scl1 = cfg.noise.scl[0] / CONFIG_MULTIPLIER;
@@ -753,6 +803,7 @@ window.applyGenerativeSettings = async function applyGenerativeSettings(settings
 
 	applyRenderSettings();
 
+	updateCanvasFormat();
 	pixel_density = getPixelDensity();
 	try {
 		pixelDensity(pixel_density);
