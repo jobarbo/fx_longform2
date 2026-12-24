@@ -43,15 +43,17 @@ console.log($fx.getParams());
 // ============================================================================
 if (typeof ParamsPanel !== "undefined") {
 	ParamsPanel.init({
-		storageKey: "ex-lignis:userPalettes",
+		storageKey: USER_PALETTES_KEY,
 		features: {
-			paletteCreator: false, // needs the chroma paletteManager — ex-lignis uses SwatchPalette
+			paletteCreator: true, // custom palettes, next to the PNG swatches (setupPaletteManager in sketch.js)
 			presentation: true,
 		},
 	});
 	// After ParamsPanel builds the form (it waits for DOMContentLoaded while loading)
-	if (typeof groupParamControls === "function") {
-		if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", groupParamControls);
-		else groupParamControls();
-	}
+	const finishPanel = () => {
+		if (typeof groupParamControls === "function") groupParamControls();
+		if (typeof PaletteEditor !== "undefined") PaletteEditor.init({storageKey: USER_PALETTES_KEY});
+	};
+	if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", finishPanel);
+	else finishPanel();
 }

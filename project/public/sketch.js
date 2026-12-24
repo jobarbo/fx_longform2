@@ -198,6 +198,10 @@ let generator; // Animation generator instance
 
 let swatchPalette;
 let swatchesLoaded = false;
+// Hex palettes: permanent ones (palettes/palettes.js) + those made in the panel's
+// palette generator, which only exist in this browser (localStorage)
+let paletteManager;
+const USER_PALETTES_KEY = "ex-lignis:userPalettes";
 let selectedPalette; // Will store the randomly selected palette
 let baseHSLPalette; // Keep for backward compatibility
 let currentPaletteName = ""; // Store the name of the current palette for debug
@@ -236,6 +240,7 @@ async function setup() {
 	try {
 		await swatchPalette.loadFromManifest("swatches/manifest.json");
 		swatchesLoaded = true;
+		setupPaletteManager();
 		if (!swatchPalette.isReady()) {
 			throw new Error("Swatch palette loaded but not ready");
 		}
@@ -598,12 +603,34 @@ function startSketchAnimation() {
 	generator = createAnimationGenerator(animConfig);
 }
 
+// The swatches are registered too, for the palette generator and name checks only:
+// INIT still draws with the PNG colours.
+function setupPaletteManager() {
+	const PREVIEW_COLORS = 32;
+	const swatches = {};
+	for (const name of swatchPalette.getSwatchNames()) {
+		const colors = swatchPalette.getPalette(name);
+		const count = Math.min(colors.length, PREVIEW_COLORS);
+		if (count < 2) continue;
+		const sampled = Array.from({length: count}, (_, i) => colors[Math.round((i * (colors.length - 1)) / (count - 1))]);
+		swatches[name] = {colors: sampled.map(({h, s, l}) => chroma.hsl(h, s / 100, l / 100).hex()), discrete: true};
+	}
+	paletteManager = initChromaPalettes({palettes: {...swatches, ...window.PROJECT_PALETTES}, storageKey: USER_PALETTES_KEY}).manager;
+}
+
+function getLocalPaletteNames() {
+	return paletteManager
+		.getPaletteNames()
+		.filter((name) => paletteManager.getConfig(name).source === "local")
+		.sort();
+}
+
 function dispatchSwatchesReady() {
 	window.dispatchEvent(
 		new CustomEvent("swatches:ready", {
 			detail: {
-				names: [...swatchPalette.getSwatchNames()].sort(),
-				localNames: [],
+				names: [...swatchPalette.getSwatchNames(), ...Object.keys(window.PROJECT_PALETTES ?? {})].sort((a, b) => a.localeCompare(b)),
+				localNames: getLocalPaletteNames(),
 				selected: CURRENT_PARAMS.paletteName || "",
 			},
 		}),
@@ -636,15 +663,22 @@ function INIT(rseed, nseed) {
 	// across different environments regardless of loading timing
 	const sortedSwatchNames = [...swatchNames].sort();
 
-	// Select directly from sorted swatch palettes, unless the panel forces one
+	// Select directly from sorted swatch palettes, unless the panel forces one.
+	// Hex palettes are never picked at random, so adding one leaves every hash unchanged.
 	const forcedPaletteName = CURRENT_PARAMS.paletteName;
-	if (forcedPaletteName && sortedSwatchNames.includes(forcedPaletteName)) {
-		selectedPalette = sortedSwatchNames.indexOf(forcedPaletteName);
+	if (forcedPaletteName && !sortedSwatchNames.includes(forcedPaletteName) && paletteManager.getConfig(forcedPaletteName)) {
+		selectedPalette = -1;
+		currentPaletteName = forcedPaletteName;
+		baseHSLPalette = paletteManager.getPalette(forcedPaletteName);
 	} else {
-		selectedPalette = Math.floor(paletteSelectionRand * sortedSwatchNames.length);
+		if (forcedPaletteName && sortedSwatchNames.includes(forcedPaletteName)) {
+			selectedPalette = sortedSwatchNames.indexOf(forcedPaletteName);
+		} else {
+			selectedPalette = Math.floor(paletteSelectionRand * sortedSwatchNames.length);
+		}
+		currentPaletteName = sortedSwatchNames[selectedPalette];
+		baseHSLPalette = swatchPalette.getPalette(currentPaletteName);
 	}
-	currentPaletteName = sortedSwatchNames[selectedPalette];
-	baseHSLPalette = swatchPalette.getPalette(currentPaletteName);
 
 	if (!baseHSLPalette || baseHSLPalette.length === 0) {
 		throw new Error(`Selected swatch palette '${currentPaletteName}' is empty or invalid`);

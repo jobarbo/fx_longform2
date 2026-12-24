@@ -904,6 +904,231 @@ canvas.p5Canvas.is-smooth {
 	border-color: rgba(255, 255, 255, 0.5);
 }
 
+/* Palette creator buttons (paramsPanel.js builds them with .button) */
+.button {
+	width: 100%;
+	padding: 5px 10px;
+	border: 1px solid rgba(255, 255, 255, 0.22);
+	border-radius: 4px;
+	background: rgba(110, 200, 255, 0.12);
+	font-size: 11px;
+	font-family: "Courier New", ui-monospace, monospace;
+	font-weight: 400;
+	overflow: visible;
+}
+
+.button span {
+	color: #cfefff;
+	transition: color 0.15s ease;
+}
+
+.button::after {
+	display: none;
+}
+
+.button:hover {
+	background: rgba(110, 200, 255, 0.3);
+	border-color: rgba(110, 200, 255, 0.55);
+}
+
+.button:hover span {
+	color: #e8f6ff;
+}
+
+.palette-preview {
+	height: 10px;
+	border-radius: 3px;
+	margin: 0 0 6px;
+	border: 1px solid rgba(255, 255, 255, 0.18);
+	background: rgba(0, 0, 0, 0.35);
+}
+
+.palette-creator {
+	gap: 8px;
+	margin-top: 8px;
+	padding: 8px;
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	border-top: 1px solid rgba(255, 255, 255, 0.08);
+	background: rgba(255, 255, 255, 0.03);
+	border-radius: 4px;
+	font-family: "Courier New", ui-monospace, monospace;
+}
+
+.palette-creator legend {
+	font-size: 10px;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	opacity: 0.55;
+}
+
+.palette-creator input[type="text"],
+.palette-creator textarea,
+.palette-creator select,
+.palette-creator input[type="number"] {
+	box-sizing: border-box;
+	padding: 5px 6px;
+	border-radius: 4px;
+	border: 1px solid rgba(255, 255, 255, 0.18);
+	background: rgba(0, 0, 0, 0.4);
+	color: #eee;
+	font:
+		11px/1.2 "Courier New",
+		ui-monospace,
+		monospace;
+	font-weight: 400;
+}
+
+.palette-creator input[type="text"]:focus,
+.palette-creator textarea:focus,
+.palette-creator select:focus,
+.palette-creator input[type="number"]:focus {
+	outline: none;
+	border-color: rgba(110, 200, 255, 0.65);
+	background: rgba(0, 0, 0, 0.55);
+}
+
+.palette-creator .palette-discrete-label {
+	font-size: 10px;
+	opacity: 0.85;
+}
+
+.palette-creator .palette-actions .button {
+	width: auto;
+	padding: 5px 10px;
+	font-size: 10px;
+}
+
+.palette-creator .palette-actions .btn-save {
+	border-color: rgba(93, 255, 122, 0.35);
+	background: rgba(93, 255, 122, 0.1);
+}
+
+.palette-creator .palette-actions .btn-save span {
+	color: #b8ffc8;
+}
+
+.palette-creator .palette-actions .btn-save:hover {
+	background: rgba(93, 255, 122, 0.22);
+	border-color: rgba(93, 255, 122, 0.55);
+}
+
+.palette-creator .palette-actions .btn-delete {
+	border-color: rgba(255, 120, 120, 0.35);
+	background: rgba(255, 80, 80, 0.08);
+}
+
+.palette-creator .palette-actions .btn-delete span {
+	color: #f88;
+}
+
+.palette-creator .palette-actions .btn-delete:hover {
+	background: rgba(255, 80, 80, 0.28);
+	border-color: rgba(255, 120, 120, 0.55);
+}
+
+.palette-creator .palette-status {
+	font-size: 10px;
+}
+
+/* Palette editor (parameters/paletteEditor.js): band + anchors */
+.palette-creator [hidden] {
+	display: none;
+}
+
+.palette-editor {
+	display: grid;
+	gap: 8px;
+	min-width: 0;
+}
+
+.palette-editor__band {
+	height: 34px;
+	border: 1px solid rgba(255, 255, 255, 0.18);
+	border-radius: 3px;
+	cursor: copy;
+}
+
+/* Handles hang under the band, centered on their position */
+.palette-editor__track {
+	position: relative;
+	height: 18px;
+	margin: -4px 1px 0;
+}
+
+.palette-editor__handle {
+	position: absolute;
+	top: 0;
+	width: 12px;
+	height: 18px;
+	margin: 0 0 0 -6px;
+	padding: 0;
+	border: 1px solid #fff;
+	border-radius: 3px;
+	box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7);
+	cursor: ew-resize;
+	touch-action: none;
+}
+
+.palette-editor__handle.is-selected,
+.palette-editor__handle:focus-visible {
+	z-index: 1;
+	outline: 2px solid rgb(110, 200, 255);
+	outline-offset: 1px;
+}
+
+.palette-editor__row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+
+.palette-editor__label,
+.palette-editor__field {
+	flex: none;
+	font-size: 10px;
+	opacity: 0.85;
+}
+
+.palette-editor__label {
+	width: 44px;
+}
+
+.palette-editor .palette-editor__row input[type="color"] {
+	flex: none;
+	width: 34px;
+	height: 26px;
+	padding: 2px;
+	border: 1px solid rgba(255, 255, 255, 0.18);
+	border-radius: 4px;
+	background: rgba(0, 0, 0, 0.4);
+	cursor: pointer;
+}
+
+.palette-editor .palette-editor__row input[type="text"],
+.palette-editor .palette-editor__row input[type="range"],
+.palette-editor .palette-editor__row select {
+	flex: 1;
+	width: auto;
+	min-width: 0;
+}
+
+.palette-editor .palette-editor__row input[type="number"] {
+	flex: none;
+	width: 64px;
+}
+
+.palette-editor .palette-editor__row .button {
+	flex: none;
+	width: auto;
+	font-size: 10px;
+}
+
+.palette-editor .button:disabled {
+	opacity: 0.35;
+	pointer-events: none;
+}
+
 /* ==========================================================================
    Panel layout — same as vj-rig: the artwork sits on the left, every panel
    (Controls, Shaders) opens at the same spot on the right, and only one is
