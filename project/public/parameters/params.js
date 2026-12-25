@@ -128,7 +128,6 @@ window.PARAMS_UI = window.PARAMS_UI ?? {
 		{key: "config", id: "param-config", label: "Config", optionsKey: "configs", format: (id) => configLabel(id)},
 		{key: "ratio", id: "param-ratio", label: "Ratio", optionsKey: "ratios", manual: "long ÷ short", format: (k) => (k === "window" ? "browser window" : k)},
 		{key: "orientation", id: "param-orientation", label: "Orientation", optionsKey: "orientations"},
-		{key: "resolution", id: "param-resolution", label: "Long edge (px)", optionsKey: "resolutions", manual: "pixels"},
 		{key: "paletteName", id: "param-palette", label: "Palette", optionsKey: "palettes", kind: "palette"},
 		{key: "paletteDirection", id: "param-palette-direction", label: "Direction", optionsKey: "paletteDirections"},
 		{key: "reentry", id: "param-reentry", label: "Mode", optionsKey: "reentryModes", format: (mode) => (mode === "degrade" ? "dégradé" : mode)},
@@ -156,6 +155,7 @@ window.PARAMS_UI = window.PARAMS_UI ?? {
 		{key: "noiseScale2", id: "param-noise-scale-2", label: "2", optionsKey: "noiseScale", manual: "×"},
 		{key: "noiseScale3", id: "param-noise-scale-3", label: "3", optionsKey: "noiseScale", manual: "×"},
 		{key: "noiseScale4", id: "param-noise-scale-4", label: "4", optionsKey: "noiseScale", manual: "×"},
+		{key: "resolution", id: "param-resolution", label: "Long edge (px)", optionsKey: "resolutions", manual: "pixels"},
 		{key: "printDPI", id: "param-dpi", label: "Print DPI", optionsKey: "printDPIs", manual: "density"},
 		{key: "externalFrame", id: "param-external-frame", label: "External frame", optionsKey: "externalFrame"},
 		{key: "shadersWhileRendering", id: "param-shaders-while-rendering", label: "Live shaders", optionsKey: "shadersWhileRendering"},
@@ -308,7 +308,7 @@ window.resolveParams();
 // Controls that go together sit side by side in a titled block, placed where
 // the block's first control was. Called once the panel is built (src/index.js).
 const PARAM_GROUPS = [
-	{title: "Format", ids: ["param-ratio", "param-orientation", "param-resolution", "param-dpi"], columns: 2},
+	{title: "Format", ids: ["param-ratio", "param-orientation"]},
 	{title: "Palette", ids: ["param-palette", "param-palette-direction"]},
 	{title: "Re-entry (ligne / dégradé)", ids: ["param-reentry", "param-line-thickness", "param-gradient-width"]},
 	{title: "Frames", ids: ["param-start-frame", "param-exposure"]},
@@ -320,7 +320,7 @@ const PARAM_GROUPS = [
 	{title: "UV mapping", ids: ["param-uv-mode", "param-outer-flow", "param-uv-inner"]},
 	{title: "Flow shape", ids: ["param-swirl-index", "param-octave-level"]},
 	{title: "Noise scale", ids: ["param-noise-scale-1", "param-noise-scale-2", "param-noise-scale-3", "param-noise-scale-4"], compact: true},
-	{title: "Output", ids: ["param-external-frame", "param-shaders-while-rendering"]},
+	{title: "Output", ids: ["param-resolution", "param-dpi", "param-external-frame", "param-shaders-while-rendering"], columns: 2},
 ];
 
 window.groupParamControls = function groupParamControls() {
@@ -373,16 +373,16 @@ window.groupParamControls = function groupParamControls() {
 	syncConfigLabels();
 };
 
-// Output size under the Format controls, updated before Apply too
+// Output size under Long edge / Print DPI, updated before Apply too
 function setupFormatControls() {
 	const ids = ["param-ratio", "param-orientation", "param-resolution", "param-dpi"];
 	const [ratio, orientation, resolution, dpi] = ids.map((id) => document.getElementById(id));
-	const body = ratio?.closest(".param-group__controls");
-	if (!body || typeof getOutputSize !== "function") return;
+	const form = ratio?.closest(".controls-form");
+	if (!form || !dpi || typeof getOutputSize !== "function") return;
 
 	const info = document.createElement("div");
 	info.className = "param-group__info";
-	body.appendChild(info);
+	dpi.closest(".select-row").after(info);
 
 	const read = (select) => (select.value === "__manual__" ? Number(select.manualField.value.trim().replace(",", ".")) : select.value);
 	const sync = () => {
@@ -401,8 +401,8 @@ function setupFormatControls() {
 		dpi.disabled = !!target;
 		if (dpi.manualField) dpi.manualField.disabled = !!target;
 	};
-	body.addEventListener("input", sync);
-	body.addEventListener("change", sync);
+	form.addEventListener("input", sync);
+	form.addEventListener("change", sync);
 	window.addEventListener("render:started", sync); // after Apply / JSON import
 	window.addEventListener("resize", sync);
 	sync();
